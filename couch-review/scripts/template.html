@@ -188,7 +188,8 @@ h2 .undo { margin-left: auto; text-transform: none; letter-spacing: 0; }
 .ln.has-cmt > .n, .ln.has-cmt > .o { box-shadow: inset -3px 0 var(--accent); }
 .ln { position: relative; }
 .cmt-badge { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); z-index: 1; font-family: var(--ui); font-size: 12px; line-height: 1; padding: 4px 8px; border-radius: 99px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; cursor: pointer; }
-.cmt-badge.done { border-color: var(--line); background: var(--hunk); color: var(--muted); font-weight: 400; }
+.cmt-badge.open { background: var(--accent); color: var(--surface); }
+.cmt-badge.done { border-color: var(--add-ink); background: var(--add-num); color: var(--add-ink); font-weight: 500; }
 /* 가로 스크롤에서는 말풍선을 코드 위에 띄우면 글자를 가리므로, 그 줄에만 코드 뒤 칸을 하나 더 두어 거기에 놓는다. */
 .nowrap .ln:has(> .cmt-badge) { grid-template-columns: 3.6ch 3.6ch 1.6em max-content auto; }
 .diff.nodel.nowrap .ln:has(> .cmt-badge) { grid-template-columns: 3.6ch 1.6em max-content auto; }
@@ -989,8 +990,8 @@ function paintThreads(f) {
     const folded = state.threadFold.has(foldKey);
     if (folded) {
       const open = list.filter((c) => !c.done).length;
-      row.append(el('button', { type: 'button', class: `cmt-badge${open ? '' : ' done'}`, title: '코멘트 펼치기', 'aria-label': `코멘트 ${list.length}개 펼치기`,
-        onclick: (e) => { e.stopPropagation(); setThreadFold(foldKey, false); paintThreads(f); } }, `💬 ${list.length}`));
+      row.append(el('button', { type: 'button', class: `cmt-badge ${open ? 'open' : 'done'}`, title: open ? '열린 코멘트 펼치기' : '해결된 코멘트 펼치기', 'aria-label': `코멘트 ${list.length}개 펼치기`,
+        onclick: (e) => { e.stopPropagation(); setThreadFold(foldKey, false); paintThreads(f); } }, open ? `💬 ${open}` : `✓ ${list.length}`));
       continue;
     }
     const anchor = row.nextElementSibling?.classList.contains('composer') ? row.nextElementSibling : row;
@@ -1384,12 +1385,38 @@ async function saveMark(f, kind, value) {
   if (!state.marksLoaded) { flashNote('책갈피를 아직 불러오는 중입니다. 잠시 뒤 다시 해 주세요.'); return; }
   state.marks = { ...state.marks, [f.id]: { ...state.marks[f.id], [kind]: value } };
   paintMarks(f);
-  const patch = { files: { [f.id]: { [kind]: value } } };
+  const files = markPatch?.files || {};
+  markPatch = { files: { ...files, [f.id]: { ...files[f.id], [kind]: value } } };
+  flushMarks();
+}
+// marks/all 은 한 번에 하나만 쓰고, 쓰는 동안 쌓인 변경은 다음 쓰기 하나로 합친다.
+// unavailable 은 일시 장애라 잠깐 쉬고 한 번 더 쓴다. 스크롤로 남는 auto 만 실패하면 알리지 않는다.
+let markPatch = null;
+let markWriting = false;
+async function flushMarks() {
+  if (markWriting || !markPatch) return;
+  markWriting = true;
+  const patch = markPatch;
+  markPatch = null;
   const ref = state.db.doc(MARKS_DOC);
-  try {
+  const write = async () => {
     if (state.marksExist) await ref.update(patch);
-    else { state.marksExist = true; await ref.set(patch); }
-  } catch (e) { flashNote(`책갈피를 저장하지 못했습니다(${e?.code || '오류'}).`); }
+    else await ref.set(patch);
+    state.marksExist = true;
+  };
+  try {
+    await write();
+  } catch (e) {
+    try {
+      if (e?.code !== 'unavailable') throw e;
+      await new Promise((r) => setTimeout(r, 400 + Math.random() * 800));
+      await write();
+    } catch (e2) {
+      if (Object.values(patch.files).some((m) => 'pin' in m)) flashNote(`책갈피를 저장하지 못했습니다(${e2?.code || '오류'}).`);
+    }
+  }
+  markWriting = false;
+  flushMarks();
 }
 // 파일을 열 때의 이동도 스크롤 이벤트를 내므로, 사용자가 직접 움직인 뒤부터만 읽은 자리로 기록한다.
 let markTimer = 0;
