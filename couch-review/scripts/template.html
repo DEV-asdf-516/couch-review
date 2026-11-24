@@ -199,6 +199,22 @@ h2 .undo { margin-left: auto; text-transform: none; letter-spacing: 0; }
 .diff.nodel.nowrap .cmt-badge { grid-column: 4; }
 .ln:has(> .cmt-badge) > .c { padding-right: 64px; }
 .nowrap .ln:has(> .cmt-badge) > .c { padding-right: 10px; }
+/* 좌우 보기: 지운 줄은 왼쪽 칸, 새 줄은 오른쪽 칸, 그대로인 줄은 두 칸에 걸쳐 양쪽에 같은 내용을 둔다. 줄바꿈 보기로만 그린다. */
+main:has(.diff.split) { max-width: 1600px; }
+.diff.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.diff.split > * { grid-column: 1 / -1; }
+.diff.split > .ln.del, .diff.split > .gap.l { grid-column: 1; }
+.diff.split > .ln.add, .diff.split > .gap.r { grid-column: 2; border-left: 1px solid var(--line); }
+.split .ln { grid-template-columns: 3.6ch 1.6em minmax(0, 1fr); }
+.split .ln.del > .n, .split .ln.add > .o { display: none; }
+.split .ln:not(.add):not(.del) { grid-template-columns: 3.6ch 1.6em minmax(0, 1fr) 3.6ch 1.6em minmax(0, 1fr); }
+.split .ln:not(.add):not(.del) > * { grid-row: 1; }
+.split .ln:not(.add):not(.del) > .o { grid-column: 1; }
+.split .ln:not(.add):not(.del) > .fd { grid-column: 2; }
+.split .ln:not(.add):not(.del) > .c { grid-column: 3; }
+.split .ln:not(.add):not(.del) > .n { grid-column: 4; border-left: 1px solid var(--line); }
+.split .ln:not(.add):not(.del) > .c.mirror { grid-column: 6; }
+.gap { background: var(--hunk); }
 .ln.flash { animation: flash 2.4s ease-out; }
 @keyframes flash { 0%, 40% { background: var(--flash); } }
 @media (prefers-reduced-motion: reduce) { .ln.flash { animation: none; background: var(--flash); } }
@@ -300,7 +316,7 @@ const MARKS_DOC = 'marks/all';
 const NO_HOVER = window.matchMedia('(hover: none)');
 const BOOKMARK_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="var(--bm-fill, none)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 Object.assign(state, { marks: {}, marksExist: false, marksLoaded: false, markArmed: false });
-try { state.wrap = localStorage.getItem('wrap') !== '0'; state.full = localStorage.getItem('mode') !== 'changes'; state.del = localStorage.getItem('del') !== '0'; state.theme = localStorage.getItem('theme') || 'auto'; state.threadFold = new Set(JSON.parse(localStorage.getItem('threadFold') || '[]')); } catch {}
+try { state.wrap = localStorage.getItem('wrap') !== '0'; state.full = localStorage.getItem('mode') !== 'changes'; state.del = localStorage.getItem('del') !== '0'; state.split = localStorage.getItem('split') === '1'; state.theme = localStorage.getItem('theme') || 'auto'; state.threadFold = new Set(JSON.parse(localStorage.getItem('threadFold') || '[]')); } catch {}
 const THEME_LABEL = { auto: '자동', light: '라이트', dark: '다크' };
 const THEME_NEXT = { auto: 'light', light: 'dark', dark: 'auto' };
 const applyTheme = () => {
@@ -576,8 +592,9 @@ function renderFile(route) {
       el('span', { style: 'flex:1' }),
       el('button', { class: `btn${state.search.open ? ' on' : ''}`, id: 'find-btn', type: 'button', onclick: openSearch }, '찾기'),
       el('button', { class: `btn${state.full ? ' on' : ''}`, type: 'button', onclick: toggleFull, title: '끄면 바뀐 곳 주변만 보입니다' }, '전체'),
-      el('button', { class: `btn${state.wrap ? ' on' : ''}`, type: 'button', onclick: toggleWrap }, '줄바꿈'),
-      f.status === 'D' || f.ctx ? null : el('button', { class: `btn${state.del ? ' on' : ''}`, type: 'button', onclick: toggleDel, title: '끄면 지운 줄 자리에 빨간 선만 남습니다' }, '지운 줄'),
+      canSplit(f) ? el('button', { class: `btn${state.split ? ' on' : ''}`, type: 'button', onclick: toggleSplit, title: '지운 줄은 왼쪽, 새 줄은 오른쪽에 나란히 봅니다' }, '좌우') : null,
+      splits(f) ? null : el('button', { class: `btn${state.wrap ? ' on' : ''}`, type: 'button', onclick: toggleWrap }, '줄바꿈'),
+      f.status === 'D' || f.ctx || splits(f) ? null : el('button', { class: `btn${state.del ? ' on' : ''}`, type: 'button', onclick: toggleDel, title: '끄면 지운 줄 자리에 빨간 선만 남습니다' }, '지운 줄'),
       themeButton(),
       el('button', { class: 'btn', id: 'pin-btn', type: 'button', hidden: !resolveMark(f, state.marks[f.id]?.pin), onclick: () => goToMark(f, 'pin') }, '책갈피'),
       f.ctx ? null : el('button', { class: `btn${done ? ' on' : ''}`, id: 'rv-btn', type: 'button', onclick: () => toggleReviewed(f), disabled: !state.db || state.readOnly }, done ? '✓ 확인함' : '확인'),
@@ -611,7 +628,8 @@ function renderFile(route) {
   if (state.dbNote) main.append(el('div', { class: `note${state.readOnly ? ' warn' : ''}`, text: state.dbNote }));
 
   const hideDel = hidesDel(f);
-  const diff = el('div', { class: `diff${state.wrap ? '' : ' nowrap'}${hideDel ? ' nodel' : ''}`, id: 'diff' });
+  const split = splits(f);
+  const diff = el('div', { class: `diff${state.wrap || split ? '' : ' nowrap'}${split ? ' split' : ''}${hideDel ? ' nodel' : ''}`, id: 'diff' });
   if (f.binary) diff.append(el('div', { class: 'hunk', text: '바이너리 파일이라 내용을 보여 주지 않습니다.' }));
   if (f.gone) diff.append(el('div', { class: 'hunk', text: '작업 트리에 이 파일이 없습니다(이름이 바뀌었거나 지워짐). 남은 코멘트만 보여 줍니다.' }));
   const lang = LANG[ext(f.path)];
@@ -661,6 +679,7 @@ function renderFile(route) {
     const code = el('span', { class: 'c' });
     code.innerHTML = highlight(s, lang) || ' ';
     row.append(code);
+    if (split && t === ' ') { const mirror = code.cloneNode(true); mirror.classList.add('mirror'); row.append(mirror); }
     row.addEventListener('click', (e) => {
       if (NO_HOVER.matches && e.target.closest('.o, .n')) {
         document.querySelectorAll('#diff .ln.bm-show').forEach((r) => { if (r !== row) r.classList.remove('bm-show'); });
@@ -678,6 +697,19 @@ function renderFile(route) {
     const lines = h.lines;
     const visible = visibleLines(lines, keep);
     for (let i = 0; i < lines.length;) {
+      if (visible[i] && split && lines[i][0] !== ' ') {
+        let j = i;
+        while (j < lines.length && lines[j][0] !== ' ') j++;
+        const dels = [];
+        const adds = [];
+        for (let k = i; k < j; k++) (lines[k][0] === '-' ? dels : adds).push(k);
+        for (let k = 0; k < Math.max(dels.length, adds.length); k++) {
+          diff.append(dels[k] === undefined ? el('div', { class: 'gap l', 'aria-hidden': 'true' }) : makeRow(lines, dels[k], hi));
+          diff.append(adds[k] === undefined ? el('div', { class: 'gap r', 'aria-hidden': 'true' }) : makeRow(lines, adds[k], hi));
+        }
+        i = j;
+        continue;
+      }
       if (visible[i]) {
         const [t, o] = lines[i];
         if (!hideDel || t !== '-' || keep.has(lineKey('o', o))) diff.append(makeRow(lines, i, hi));
@@ -759,7 +791,7 @@ function applyMarks() {
   const lang = LANG[ext(f.path)];
   diff.querySelectorAll('.ln.hit').forEach((row) => {
     row.classList.remove('hit');
-    row.querySelector('.c').innerHTML = highlight(row.dataset.code, lang) || ' ';
+    row.querySelectorAll('.c').forEach((c) => { c.innerHTML = highlight(row.dataset.code, lang) || ' '; });
   });
   const byKey = new Map();
   state.search.matches.forEach((m, i) => {
@@ -770,7 +802,7 @@ function applyMarks() {
     const row = document.getElementById(`${f.id}-${key}`);
     if (!row) continue;
     row.classList.add('hit');
-    markText(row.querySelector('.c'), list);
+    row.querySelectorAll('.c').forEach((c) => markText(c, list));
   }
   setCurrentMatch();
 }
@@ -891,23 +923,32 @@ function applyFolds() {
   const diff = $('#diff');
   const f = currentFile();
   if (!diff || !f) return;
-  let h = null;
-  let until = -1;
+  // 좌우 보기는 지운 줄과 새 줄을 번갈아 놓아 DOM 순서가 줄 순서와 다르므로, 숨길 줄은 줄 순서로 정한다.
+  const byHunk = new Map();
+  for (const node of diff.children) {
+    const cls = node.classList;
+    if (!cls.contains('ln') && !cls.contains('fold')) continue;
+    const h = node.dataset.h;
+    if (!byHunk.has(h)) byHunk.set(h, []);
+    byHunk.get(h).push([Number(cls.contains('ln') ? node.dataset.i : node.dataset.from), node]);
+  }
+  for (const [h, nodes] of byHunk) {
+    let until = -1;
+    for (const [i, node] of nodes.sort((a, b) => a[0] - b[0])) {
+      node.hidden = i <= until;
+      if (!node.classList.contains('ln')) continue;
+      const shut = !node.hidden && node.dataset.end !== undefined && state.collapsed.has(`${f.id}:${h}:${i}`);
+      node.classList.toggle('folded', shut);
+      if (shut) until = Math.max(until, Number(node.dataset.end));
+    }
+  }
   let hide = false;
   for (const node of diff.children) {
     const cls = node.classList;
-    if (cls.contains('hunk')) { h = null; until = -1; hide = false; continue; }
-    if (cls.contains('ln') || cls.contains('fold')) {
-      if (node.dataset.h !== h) { h = node.dataset.h; until = -1; }
-      const i = Number(cls.contains('ln') ? node.dataset.i : node.dataset.from);
-      hide = i <= until;
-      if (cls.contains('ln')) {
-        const shut = !hide && node.dataset.end !== undefined && state.collapsed.has(`${f.id}:${h}:${i}`);
-        cls.toggle('folded', shut);
-        if (shut) until = Math.max(until, Number(node.dataset.end));
-      }
-    }
-    node.hidden = hide;
+    if (cls.contains('hunk')) hide = false;
+    else if (cls.contains('ln') || cls.contains('fold')) hide = node.hidden;
+    else if (cls.contains('gap')) node.hidden = (cls.contains('l') ? node.nextElementSibling : node.previousElementSibling).hidden;
+    else node.hidden = hide;
   }
 }
 function toggleFold(f, hi, i) {
@@ -994,7 +1035,8 @@ function paintThreads(f) {
         onclick: (e) => { e.stopPropagation(); setThreadFold(foldKey, false); paintThreads(f); } }, open ? `💬 ${open}` : `✓ ${list.length}`));
       continue;
     }
-    const anchor = row.nextElementSibling?.classList.contains('composer') ? row.nextElementSibling : row;
+    const end = rowEnd(row);
+    const anchor = end.nextElementSibling?.classList.contains('composer') ? end.nextElementSibling : end;
     anchor.after(threadEl(list, null, row.dataset.code, () => { setThreadFold(foldKey, true); paintThreads(f); }));
   }
   if (lost.length) diff.prepend(threadEl(lost, '이 diff 에서 줄을 찾지 못한 코멘트'));
@@ -1124,7 +1166,7 @@ function openComposer(f, side, line, code, row) {
       save.disabled = false; save.textContent = '저장';
     }
   });
-  row.after(node);
+  rowEnd(row).after(node);
   state.composer = { key: lineKey(side, line), node };
   ta.focus();
 }
@@ -1285,7 +1327,16 @@ function toggleWrap() {
   try { localStorage.setItem('wrap', state.wrap ? '1' : '0'); } catch {}
   rerenderAtSameLine();
 }
-const hidesDel = (f) => !state.del && f.status !== 'D';
+const canSplit = (f) => f.status === 'M' && !f.binary;
+const splits = (f) => state.split && canSplit(f);
+// 좌우 보기에서 지운 줄 바로 뒤는 같은 줄의 오른쪽 칸이라, 줄 아래에 끼우는 코멘트와 입력칸은 그 뒤에 둔다.
+const rowEnd = (row) => (row.classList.contains('del') && row.parentElement?.classList.contains('split') ? row.nextElementSibling : row);
+const hidesDel = (f) => !state.del && f.status !== 'D' && !splits(f);
+function toggleSplit() {
+  state.split = !state.split;
+  try { localStorage.setItem('split', state.split ? '1' : '0'); } catch {}
+  rerenderAtSameLine();
+}
 function toggleDel() {
   state.del = !state.del;
   try { localStorage.setItem('del', state.del ? '1' : '0'); } catch {}
