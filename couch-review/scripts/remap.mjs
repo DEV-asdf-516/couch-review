@@ -1,14 +1,15 @@
-// 사용: node remap.mjs <repo> <ArtifactData list out_dir 아래 comments 폴더>
+// 사용: node remap.mjs <repo> <ArtifactData list out_dir 아래 comments 폴더> [--scope <이름>]
 // 지난 빌드의 스냅샷(latest-snap.txt)과 지금 작업 트리를 비교해 새 쪽(n) 코멘트의 줄 번호를 옮기고,
 // ArtifactData batch 에 넘길 writes 를 <git-dir>/couch-review/updates.json 으로 쓴다.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const [repoArg, commentsDir] = process.argv.slice(2);
+const [repoArg, commentsDir, scopeFlag, scope] = process.argv.slice(2);
 const repo = resolve(repoArg);
 const gitDir = execFileSync('git', ['rev-parse', '--git-dir'], { cwd: repo, encoding: 'utf8' }).trim();
-const state = join(resolve(repo, gitDir), 'couch-review');
+const baseState = join(resolve(repo, gitDir), 'couch-review');
+const state = scopeFlag === '--scope' ? join(baseState, 'scopes', scope) : baseState;
 const snap = readFileSync(join(state, 'latest-snap.txt'), 'utf8').trim();
 
 const hunksCache = new Map();

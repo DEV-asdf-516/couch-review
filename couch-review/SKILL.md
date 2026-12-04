@@ -23,6 +23,8 @@ trigger: /couch-review
 
 ## 올리기 / 다시 올리기
 
+`url.txt` 가 있는 저장소에서 코드를 고친 턴에는 묻지 않고 그 턴 안에 다시 올린다.
+
 1. `url.txt` 가 있고 이번 대화에서 그 URL 을 아직 읽거나 올리지 않았으면 `Artifact` `action: "read"` 로 한 번 읽는다(안 읽으면 게시가 거절된다).
 2. `url.txt` 가 있으면 코멘트 줄 번호를 먼저 옮긴다. 빌드가 스냅샷을 새로 바꾸므로 순서가 중요하다.
    - `ArtifactData` `list`, `collection: "comments"`, `query.limit: 1000`, `out_dir: <세션 scratchpad>/pull<번호>` (`.git` 아래는 쓰기가 막힌다. 1000개를 넘으면 `next_cursor` 로 계속)
@@ -35,6 +37,14 @@ trigger: /couch-review
    - 첫 게시: `icon: "code"`, `capabilities: {"db": {}}`, `description` 한 문장. 받은 URL 을 `url.txt` 에 쓴다.
    - 다시 올림: `url: <url.txt 내용>`, `capabilities`·`icon` 은 생략한다(생략하면 db 와 코멘트가 그대로 유지된다).
 6. 첫 게시 뒤에는 `ArtifactData` `list` `comments` 로 한 번 연결을 확인한다.
+
+### 범위 페이지(피처 하나만)
+
+작업 트리에 여러 작업이 섞여 있을 때 일부 경로만 별도 페이지로 올린다. 상태는 `<git-dir>/couch-review/scopes/<이름>/`(같은 파일 구성 + `paths.json`)에 따로 두고 URL 도 따로다.
+
+- 첫 빌드: `node $SKILL_DIR/scripts/build.mjs <repo> --scope <이름> -- <경로...>`(git pathspec, 폴더 가능). 경로는 `paths.json` 에 남아 다음부터 `-- <경로>` 를 생략하면 그대로 쓴다.
+- remap: `node $SKILL_DIR/scripts/remap.mjs <repo> <out_dir>/comments --scope <이름>`
+- 게시·url.txt·updates.json 은 위 절차와 같되 모두 범위 상태 폴더의 것을 쓴다. 사용자가 범위 이름 없이 "리뷰 페이지"를 말하면 어느 페이지인지 묻는다.
 
 ## 링크
 
@@ -69,6 +79,7 @@ trigger: /couch-review
 - 목록 화면의 "모든 파일에서 찾기"는 페이지에 실린 모든 파일 내용(전체 diff)에서 대소문자 없이 줄 단위로 찾아 파일별로 보여 준다(`runGlobalSearch`, 최대 `GSEARCH_LIMIT` 행). 결과를 누르면 그 줄로 가고 파일 안 찾기에 같은 검색어가 켜진다. 하이라이트 언어는 확장자 → `LANG` 표로 고르고, 표에 없는 확장자는 색 없이 보인다.
 - "지운 줄"(기본 켬)을 끄면 삭제된 줄을 숨기고 옛 줄 번호 칸도 없앤다. 지운 자리는 다음 줄 위의 빨간 선(`.delmark`)으로만 남고, 그 줄이 ↑↓ 변경 묶음이 된다. 코멘트가 달린 삭제 줄은 그대로 보이고, 찾기는 숨긴 줄을 건너뛴다. 삭제된 파일(D)에는 버튼이 없다.
 - 파일에서 목록으로 돌아오면 목록을 보던 스크롤 위치로 돌아간다(`state.indexY`, 새로고침하면 맨 위).
+- 파일 화면의 이전/다음은 순환한다(마지막 다음은 첫 파일, 첫 파일 이전은 마지막). 변경 파일이 하나면 "처음"/"마지막"이 꺼진 채로 뜬다.
 - "좌우"(기본 끔, 수정된 파일 M 에만 뜸)를 켜면 지운 줄은 왼쪽 칸, 새 줄은 오른쪽 칸에 나란히 놓고(변경 묶음 안에서 지운 줄 k번째와 새 줄 k번째를 짝짓고 모자란 쪽은 빈 칸 `.gap`), 바뀌지 않은 줄은 두 칸에 걸친 한 줄로 양쪽에 같은 내용을 보인다(`.c.mirror`). 이때는 줄바꿈 보기로만 그리고 "줄바꿈"·"지운 줄" 버튼을 숨긴다. DOM 이 지운 줄·새 줄을 번갈아 두므로 `applyFolds` 는 줄 순서로 계산하고, 줄 아래 코멘트·입력칸은 `rowEnd` 로 짝의 오른쪽 칸 뒤에 둔다.
 - "전체", "줄바꿈", "지운 줄", "좌우", "테마"(자동→라이트→다크) 선택은 viewer 의 localStorage(`mode`, `wrap`, `del`, `split`, `theme`)에 남는다. 다크 테마의 코드 영역은 VS Code Dark+ 배경(`#1e1e1e`), 코드 색은 Dark+/Light+ 토큰(`--hl-*`)이다.
 - 접기: 줄 번호 옆 ▾ 를 누르면 들여쓰기가 더 깊은 다음 줄들(함수·블록 본문)을 접는다. 범위는 hunk 줄 전체에서 들여쓰기로 계산하고(`foldRanges`), 닫는 `}` 줄은 남긴다. 접힌 상태는 페이지를 연 동안만 기억하고, 검색 결과·링크 줄이 접힌 곳에 있으면 펼친다.

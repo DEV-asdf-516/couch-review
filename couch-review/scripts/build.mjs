@@ -1,6 +1,8 @@
-// 사용: node build.mjs <repo>
+// 사용: node build.mjs <repo> [--scope <이름> -- <경로...>]
 // 커밋 전 변경(추적 파일 diff + 추적 안 하는 새 파일)을 리뷰 페이지로 만든다.
 // 결과와 상태는 <git-dir>/couch-review/ 에 둔다: review.html, snaps/<시각>/, latest-snap.txt, files.json.
+// --scope 를 주면 상태를 <git-dir>/couch-review/scopes/<이름>/ 에 따로 두고, -- 뒤 경로(git pathspec)의 변경만 싣는다.
+// 경로 목록은 그 상태 폴더의 paths.json 에 남아 다음 빌드에서 경로를 생략하면 그대로 쓴다.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -10,7 +12,13 @@ import { collectRefs } from './refs.mjs';
 import { collectJavaRefs } from './refs-java.mjs';
 import { collectPythonRefs } from './refs-python.mjs';
 
-const repo = resolve(process.argv[2] ?? '.');
+const args = process.argv.slice(2);
+const dashes = args.indexOf('--');
+const head = dashes === -1 ? args : args.slice(0, dashes);
+const scopeAt = head.indexOf('--scope');
+const scope = scopeAt === -1 ? null : head[scopeAt + 1];
+if (scope !== null && !/^[\w.-]+$/.test(scope ?? '')) throw new Error('--scope 이름은 영문·숫자·_.- 만');
+const repo = resolve(head.find((a, i) => !a.startsWith('--') && i !== scopeAt + 1) ?? '.');
 const here = dirname(fileURLToPath(import.meta.url));
 const git = (args) => {
   try {
@@ -20,13 +28,26 @@ const git = (args) => {
     throw error;
   }
 };
-const state = join(resolve(repo, git(['rev-parse', '--git-dir']).trim()), 'couch-review');
+const baseState = join(resolve(repo, git(['rev-parse', '--git-dir']).trim()), 'couch-review');
+const state = scope === null ? baseState : join(baseState, 'scopes', scope);
 mkdirSync(state, { recursive: true });
+let pathspec = [];
+if (scope !== null) {
+  const pathsFile = join(state, 'paths.json');
+  if (dashes !== -1) {
+    pathspec = args.slice(dashes + 1);
+    writeFileSync(pathsFile, JSON.stringify(pathspec, null, 2));
+  } else {
+    pathspec = JSON.parse(readFileSync(pathsFile, 'utf8'));
+  }
+  if (pathspec.length === 0) throw new Error('--scope 에는 -- 뒤 경로가 하나 이상 필요');
+}
+const scoped = pathspec.length === 0 ? [] : ['--', ...pathspec];
 
 // 파일 전체를 싣는다. 변경만 보기의 접기는 페이지가 한다.
 const CONTEXT = '--unified=1000000';
-const chunks = [git(['diff', '--no-color', '--no-ext-diff', CONTEXT])];
-const untracked = git(['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean);
+const chunks = [git(['diff', '--no-color', '--no-ext-diff', CONTEXT, ...scoped])];
+const untracked = git(['ls-files', '--others', '--exclude-standard', '-z', ...scoped]).split('\0').filter(Boolean);
 for (const path of untracked) {
   chunks.push(git(['diff', '--no-color', '--no-ext-diff', '--no-index', CONTEXT, '/dev/null', path]));
 }
@@ -94,7 +115,7 @@ for (const block of chunks.join('\n').split(/^(?=diff --git )/m)) {
 }
 files.sort((a, b) => a.path.localeCompare(b.path));
 
-const repoName = basename(git(['rev-parse', '--show-toplevel']).trim());
+const repoName = basename(git(['rev-parse', '--show-toplevel']).trim()) + (scope === null ? '' : ` ${scope}`);
 const data = {
   generatedAt: new Date().toISOString(),
   repo: repoName,
