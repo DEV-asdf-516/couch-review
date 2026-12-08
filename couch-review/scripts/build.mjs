@@ -178,6 +178,16 @@ data.context = [];
   }
 }
 const json = JSON.stringify(data).replace(/</g, '\\u003c');
+// 지난 빌드와 내용(생성 시각 제외)이 같으면 스냅샷을 바꾸지 않고 게시를 건너뛰게 한다.
+const lastBuildFile = join(state, 'last-build.json');
+const dataHash = createHash('sha1').update(JSON.stringify({ ...data, generatedAt: '' })).digest('hex');
+let lastBuild = null;
+try { lastBuild = JSON.parse(readFileSync(lastBuildFile, 'utf8')); } catch { /* 첫 빌드 */ }
+if (lastBuild?.dataHash === dataHash && !args.includes('--force')) {
+  console.log(`state: ${state}`);
+  console.log('publish: skip (unchanged since last build)');
+  process.exit(0);
+}
 const html = readFileSync(join(here, 'template.html'), 'utf8')
   .replace('__REPO__', () => repoName.replace(/[&<>]/g, ''))
   .replace('/*__DATA__*/', () => json);
@@ -187,12 +197,19 @@ writeFileSync(join(state, 'files.json'), JSON.stringify(Object.fromEntries(files
 // remap.mjs 가 다음 빌드 전에 코멘트 줄 번호를 옮길 기준: 이번에 올린 diff 의 새 쪽 파일 내용.
 const snap = join(state, 'snaps', String(Date.now()));
 writeFileSync(join(state, 'latest-snap.txt'), snap);
+const fileHashes = {};
 for (const f of files) {
   const source = join(repo, f.path);
-  if (f.status === 'D' || !existsSync(source)) continue;
+  if (f.status === 'D' || !existsSync(source)) {
+    fileHashes[f.path] = 'D';
+    continue;
+  }
+  fileHashes[f.path] = createHash('sha1').update(readFileSync(source)).digest('hex').slice(0, 12);
   mkdirSync(dirname(join(snap, f.path)), { recursive: true });
   copyFileSync(source, join(snap, f.path));
 }
+// sync.mjs plan 이 지난 빌드 뒤 바뀐 파일을 이 값과 비교해 찾는다.
+writeFileSync(lastBuildFile, JSON.stringify({ dataHash, files: fileHashes }, null, 2));
 
 // 올리기 전에 눈으로 확인할 비밀값 후보: 추가된 줄만 본다.
 const SECRET = new RegExp([
@@ -200,22 +217,30 @@ const SECRET = new RegExp([
   /^\s*[A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD)[A-Z0-9_]*\s*=\s*\S{8,}/.source,
   /BEGIN [A-Z ]*PRIVATE KEY|sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/.source,
 ].join('|'), 'i');
+// 줄 번호가 밀려도 같은 후보로 보도록 경로와 줄 내용을 키로 쓴다. sync.mjs ack 로 확인한 키는 다시 출력하지 않는다.
 const hits = [];
+const hit = (path, n, text, note) => hits.push({ key: `${path}\t${text.trim()}`, line: `${path}:${n}${note}: ${text.trim().slice(0, 160)}` });
 for (const f of files) for (const h of f.hunks) for (const [t, , n, s] of h.lines) {
-  if (t === '+' && SECRET.test(s)) hits.push(`${f.path}:${n}: ${s.trim().slice(0, 160)}`);
+  if (t === '+' && SECRET.test(s)) hit(f.path, n, s, '');
 }
 for (const f of data.context) for (const [, , n, s] of f.hunks[0]?.lines ?? []) {
-  if (SECRET.test(s)) hits.push(`${f.path}:${n} (변경 없음): ${s.trim().slice(0, 160)}`);
+  if (SECRET.test(s)) hit(f.path, n, s, ' (변경 없음)');
 }
 // 참조 목록에 실리는, 변경 없는 파일의 줄도 본다.
 for (const [p, lines] of Object.entries(data.refs?.snippets ?? {})) for (const [n, s] of Object.entries(lines)) {
-  if (SECRET.test(s)) hits.push(`${data.refs.paths[p]}:${n} (참조): ${s.slice(0, 160)}`);
+  if (SECRET.test(s)) hit(data.refs.paths[p], n, s, ' (참조)');
 }
+let acked = new Set();
+try { acked = new Set(JSON.parse(readFileSync(join(state, 'secrets-ack.json'), 'utf8'))); } catch { /* 확인 기록 없음 */ }
+const fresh = hits.filter((h) => !acked.has(h.key));
+writeFileSync(join(state, 'secrets-pending.json'), JSON.stringify(fresh.map((h) => h.key), null, 2));
 
 console.log(`state: ${state}`);
 console.log(`page: ${join(state, 'review.html')}`);
 console.log(`${files.length} files, ${files.reduce((s, f) => s + f.add, 0)}+ ${files.reduce((s, f) => s + f.del, 0)}-, ${(html.length / 1024).toFixed(0)} KB`);
 console.log(`refs: ${data.refs ? `${data.refs.symbols.length} symbols, ${((Date.now() - refsStarted) / 1000).toFixed(1)}s` : 'none'}`);
-console.log(`secret candidates: ${hits.length}`);
-for (const line of hits.slice(0, 80)) console.log('  ' + line);
-if (hits.length > 80) console.log(`  ... ${hits.length - 80} more`);
+const envChanged = Object.keys(fileHashes).filter((path) => /(^|\/)\.env/.test(path) && lastBuild?.files?.[path] !== fileHashes[path]);
+if (envChanged.length > 0) console.log(`env files changed (open and check): ${envChanged.join(', ')}`);
+console.log(`secret candidates: ${hits.length} (new ${fresh.length})`);
+for (const h of fresh.slice(0, 80)) console.log('  ' + h.line);
+if (fresh.length > 80) console.log(`  ... ${fresh.length - 80} more`);

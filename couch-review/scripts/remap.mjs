@@ -1,6 +1,7 @@
-// 사용: node remap.mjs <repo> <ArtifactData list out_dir 아래 comments 폴더> [--scope <이름>]
+// 사용: node remap.mjs <repo> <comments 폴더 | -> [--scope <이름>]
 // 지난 빌드의 스냅샷(latest-snap.txt)과 지금 작업 트리를 비교해 새 쪽(n) 코멘트의 줄 번호를 옮기고,
-// ArtifactData batch 에 넘길 writes 를 <git-dir>/couch-review/updates.json 으로 쓴다.
+// 코멘트 문서에 보낼 writes 를 <상태 폴더>/updates.json 으로 쓴다.
+// "-" 면 stdin 에서 코멘트를 한 줄에 하나 "id version side line path" 로 읽는다(경로에 공백 허용).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -50,12 +51,26 @@ function mapLine(hunks, line) {
 const writes = [];
 const log = [];
 const commentPaths = new Set();
-for (const name of existsSync(commentsDir) ? readdirSync(commentsDir) : []) {
-  if (!name.endsWith('.json')) continue;
-  const raw = JSON.parse(readFileSync(join(commentsDir, name), 'utf8'));
-  const doc = raw.data ?? raw;
-  const version = raw.version ?? doc.version;
-  const id = raw.id ?? raw.doc_id ?? name.replace(/\.json$/, '');
+function readComments() {
+  if (commentsDir === '-') {
+    return readFileSync(0, 'utf8').split('\n').map((row) => row.trim()).filter(Boolean).map((row) => {
+      const [id, version, side, line, ...path] = row.split(/\s+/);
+      return { id, version: Number(version), doc: { side, line: Number(line), path: path.join(' ') } };
+    });
+  }
+  return (existsSync(commentsDir) ? readdirSync(commentsDir) : []).filter((name) => name.endsWith('.json')).map((name) => {
+    const raw = JSON.parse(readFileSync(join(commentsDir, name), 'utf8'));
+    const doc = raw.data ?? raw;
+    return { id: raw.id ?? raw.doc_id ?? name.replace(/\.json$/, ''), version: raw.version ?? doc.version, doc };
+  });
+}
+
+// 조회를 바뀐 경로로 좁혀도 다른 파일의 코멘트 경로를 잃지 않도록 지난 목록에 더한다.
+try {
+  for (const path of JSON.parse(readFileSync(join(state, 'comment-paths.json'), 'utf8'))) commentPaths.add(path);
+} catch { /* 첫 remap */ }
+
+for (const { id, version, doc } of readComments()) {
   if (typeof doc.path === 'string') commentPaths.add(doc.path);
   if (doc.side !== 'n' || typeof doc.line !== 'number') continue;
   const hunks = hunksOf(doc.path);

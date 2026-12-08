@@ -1123,15 +1123,14 @@ function threadEl(list, title, current, onFold) {
       state.editing = null;
       const now = new Date().toISOString();
       const latest = state.comments.find((x) => x.id === c.id) || c;
-      const replies = Array.isArray(latest.replies) ? latest.replies : [];
       const patch = reply
-        ? { replies: [...replies, { by: '나', body, at: now }], done: false }
+        ? { replyMap: { [newReplyKey()]: { by: '나', body, at: now } }, done: false }
         : replyIndex !== null
-          ? { replies: replies.map((r, j) => (j === replyIndex ? { ...r, body, editedAt: now } : r)) }
+          ? replyPatch(latest, latest.replies[replyIndex], { body, editedAt: now })
           : { body, editedAt: now };
       try {
         await state.db.collection('comments').doc(c.id).update(patch);
-        if (node.isConnected) node.replaceWith(cmtView({ ...latest, ...patch }));
+        if (node.isConnected) node.replaceWith(cmtView(withPatch(latest, patch)));
       } catch (e) {
         state.editing = { ...editing, draft: body };
         if (!node.isConnected) { flashNote(`저장하지 못했습니다(${e?.code || '오류'}).`); rerenderKeepingPlace(); return; }
@@ -1259,6 +1258,31 @@ function flashNote(text) {
   render();
 }
 
+// 답글은 옛 배열 replies 와 새 객체 replyMap 에 나뉘어 있다. replyMap 은 update 가 키 단위로 병합하므로
+// 답글 하나를 더하거나 고칠 때 기존 답글을 다시 보내지 않는다. 지운 답글은 null 로 남는다.
+function normalizeComment(raw) {
+  const legacy = Array.isArray(raw.replies) ? raw.replies.map((r, i) => ({ ...r, src: 'array', index: i, order: i })) : [];
+  const mapped = Object.entries(raw.replyMap && typeof raw.replyMap === 'object' ? raw.replyMap : {})
+    .filter(([, r]) => r && typeof r.body === 'string')
+    .map(([key, r], i) => ({ ...r, src: 'map', key, order: legacy.length + i }));
+  const replies = [...legacy, ...mapped].sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')) || a.order - b.order);
+  return { ...raw, raw, replies };
+}
+function withPatch(c, patch) {
+  const raw = { ...c.raw, ...patch };
+  if (patch.replyMap) raw.replyMap = { ...(c.raw.replyMap || {}) };
+  for (const [key, r] of Object.entries(patch.replyMap || {})) raw.replyMap[key] = r === null ? null : { ...(c.raw.replyMap?.[key] || {}), ...r };
+  return normalizeComment(raw);
+}
+function newReplyKey() {
+  return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+function replyPatch(c, r, change) {
+  if (r.src === 'map') return { replyMap: { [r.key]: change } };
+  const list = Array.isArray(c.raw.replies) ? c.raw.replies : [];
+  return { replies: change === null ? list.filter((_, j) => j !== r.index) : list.map((x, j) => (j === r.index ? { ...x, ...change } : x)) };
+}
+
 function replyEls(c, acts, slot) {
   if (!Array.isArray(c.replies)) return [];
   const out = [];
@@ -1285,8 +1309,8 @@ function replyEls(c, acts, slot) {
   return out;
 }
 async function removeReply(c, i) {
-  const replies = (c.replies || []).filter((_, j) => j !== i);
-  try { await state.db.collection('comments').doc(c.id).update({ replies }); } catch (e) { flashNote(`답글을 지우지 못했습니다(${e?.code || '오류'}).`); }
+  const latest = state.comments.find((x) => x.id === c.id) || c;
+  try { await state.db.collection('comments').doc(c.id).update(replyPatch(latest, latest.replies[i], null)); } catch (e) { flashNote(`답글을 지우지 못했습니다(${e?.code || '오류'}).`); }
 }
 async function removeComment(c) {
   try { await state.db.collection('comments').doc(c.id).delete(); } catch (e) { flashNote(`코멘트를 지우지 못했습니다(${e?.code || '오류'}).`); }
@@ -1529,7 +1553,7 @@ render();
   };
   const fail = (e) => { clearTimeout(timer); state.dbNote = `코멘트 저장소 연결이 끊겼습니다(${e.code}). 페이지를 다시 열어 주세요.`; rerenderKeepingPlace(); };
   db.collection('comments').onSnapshot((snap) => {
-    state.comments = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    state.comments = snap.docs.map((d) => normalizeComment({ id: d.id, ...d.data() }));
     settle(snap);
     rerenderKeepingPlace();
   }, fail);
