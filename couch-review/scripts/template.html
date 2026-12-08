@@ -242,7 +242,7 @@ main:has(.diff.split) { max-width: 1600px; }
 .cmt .orig code { font-family: var(--mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
 .cmt .acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .cmt .acts .btn { min-height: 28px; padding: 2px 9px; font-size: 12.5px; }
-.composer textarea, .cmt.editing textarea { width: 100%; box-sizing: border-box; min-height: 84px; resize: vertical; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.composer textarea, .cmt.editing textarea { width: 100%; box-sizing: border-box; min-height: 84px; max-height: 60vh; resize: vertical; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
 .composer .acts, .cmt.editing .acts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .composer .err, .cmt.editing .err { color: var(--del-ink); font-size: 13px; }
 
@@ -343,6 +343,11 @@ const el = (tag, attrs = {}, ...kids) => {
   }
   for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) node.append(kid);
   return node;
+};
+// iOS Safari 는 field-sizing: content 를 지원하지 않는 버전이 남아 있어 scrollHeight 로 맞춘다.
+const fitTextarea = (ta) => {
+  ta.style.height = 'auto';
+  ta.style.height = `${ta.scrollHeight + ta.offsetHeight - ta.clientHeight}px`;
 };
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const ext = (p) => (p.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase();
@@ -1090,7 +1095,7 @@ function threadEl(list, title, current, onFold) {
     const replyIndex = state.editing.replyIndex ?? null;
     const ta = el('textarea', { 'aria-label': reply ? '답글' : replyIndex !== null ? '답글 수정' : '코멘트 수정', placeholder: reply ? '답글을 달면 해결된 코멘트도 다시 열립니다.' : null });
     ta.value = state.editing.draft;
-    ta.addEventListener('input', () => { if (state.editing?.id === c.id) state.editing.draft = ta.value; });
+    ta.addEventListener('input', () => { fitTextarea(ta); if (state.editing?.id === c.id) state.editing.draft = ta.value; });
     const err = el('div', { class: 'err', hidden: true });
     const save = el('button', { class: 'btn primary', type: 'button' }, reply ? '답글 달기' : '저장');
     const cancel = el('button', { class: 'btn', type: 'button' }, '취소');
@@ -1135,7 +1140,7 @@ function threadEl(list, title, current, onFold) {
         save.disabled = false; save.textContent = reply ? '답글 달기' : '저장';
       }
     });
-    setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
+    setTimeout(() => { fitTextarea(ta); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
     return node;
   }
 }
@@ -1156,6 +1161,7 @@ function openComposer(f, side, line, code, row) {
   const cancel = el('button', { class: 'btn', type: 'button' }, '취소');
   const node = el('div', { class: 'composer', onclick: (e) => e.stopPropagation() }, ta, err, el('div', { class: 'acts' }, cancel, save));
   cancel.addEventListener('click', () => { node.remove(); state.composer = null; });
+  ta.addEventListener('input', () => fitTextarea(ta));
   ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.shiftKey && !e.isComposing) { e.preventDefault(); if (!save.disabled) save.click(); } });
   save.addEventListener('click', async () => {
     const body = ta.value.trim();
