@@ -1,0 +1,59 @@
+{
+  "base": "perf",
+  "cases": [
+    {
+      "name": "page overflow",
+      "ruleId": "DESIGN-003",
+      "find": "</main>",
+      "replace": "<p style=\"width: 900px\">가</p></main>"
+    },
+    {
+      "name": "clipped label",
+      "ruleId": "DESIGN-003",
+      "find": "</main>",
+      "replace": "<p style=\"overflow: hidden; white-space: nowrap; width: 60px\">조회 단계 대기 시간 단축 계획</p></main>"
+    },
+    {
+      "name": "missing font",
+      "ruleId": "DESIGN-001",
+      "pattern": "@font-face\\{[^\\n]*\\n",
+      "replace": ""
+    },
+    {
+      "name": "overlapping chart labels",
+      "ruleId": "CHART-001",
+      "pattern": "<text x=\"[0-9.]+\" y=\"18\" font-size",
+      "replace": "<text x=\"80\" y=\"18\" font-size"
+    },
+    {
+      "name": "body wider than 820px",
+      "ruleId": "DESIGN-002",
+      "find": "--max-width: 820px",
+      "replace": "--max-width: 1000px"
+    },
+    {
+      "name": "type size off token",
+      "ruleId": "DESIGN-006",
+      "find": "--size-h2: 22px",
+      "replace": "--size-h2: 26px"
+    },
+    {
+      "name": "key metric not bold",
+      "ruleId": "DESIGN-005",
+      "find": "--key-weight: 700",
+      "replace": "--key-weight: 400"
+    },
+    {
+      "name": "definition list without borders",
+      "ruleId": "DESIGN-007",
+      "find": "dt, dd { margin: 0; padding: var(--cell-padding); border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }",
+      "replace": "dt, dd { margin: 0; padding: var(--cell-padding); }"
+    },
+    {
+      "name": "low contrast text",
+      "ruleId": "DESIGN-004",
+      "find": "--muted: #5c5c5c",
+      "replace": "--muted: #d0d0d0"
+    }
+  ]
+}

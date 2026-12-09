@@ -1,0 +1,313 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "couch-report/report.schema.json",
+  "title": "couch-report report.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["document", "sources", "entities", "metrics", "calculations", "findings", "actions", "sections", "summaryRefs", "recommendationRefs", "tables", "charts", "quotes", "directives"],
+  "properties": {
+    "document": { "$ref": "#/$defs/document" },
+    "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+    "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" } },
+    "metrics": { "type": "array", "items": { "$ref": "#/$defs/metric" } },
+    "calculations": { "type": "array", "items": { "$ref": "#/$defs/calculation" } },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+    "actions": { "type": "array", "items": { "$ref": "#/$defs/action" } },
+    "sections": { "type": "array", "items": { "$ref": "#/$defs/section" } },
+    "summaryRefs": { "type": "array", "items": { "$ref": "#/$defs/summaryItem" } },
+    "recommendationRefs": { "$ref": "#/$defs/refs" },
+    "tables": { "type": "array", "items": { "$ref": "#/$defs/table" } },
+    "charts": { "type": "array", "items": { "$ref": "#/$defs/chart" } },
+    "quotes": { "type": "array", "items": { "$ref": "#/$defs/quote" } },
+    "directives": { "type": "array", "items": { "$ref": "#/$defs/directive" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" },
+    "refs": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+    "text": { "type": "string", "minLength": 1 },
+    "sentence": { "type": "string", "minLength": 1 },
+    "sentences": { "type": "array", "items": { "$ref": "#/$defs/sentence" } },
+    "decimal": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
+    "certainty": { "enum": ["observed", "estimated", "conditional", "unverified"] },
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "meta", "lang", "profile", "output"],
+      "properties": {
+        "name": { "$ref": "#/$defs/text" },
+        "meta": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "value"],
+            "properties": { "label": { "$ref": "#/$defs/text" }, "value": { "$ref": "#/$defs/text" } }
+          }
+        },
+        "lang": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+        "profile": { "$ref": "#/$defs/id" },
+        "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["formats", "target", "theme"],
+          "properties": {
+            "formats": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["html", "md"] } },
+            "target": { "enum": ["file", "artifact"] },
+            "theme": { "enum": ["light", "dark"] }
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title"],
+      "anyOf": [{ "required": ["file"] }, { "required": ["url"] }],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/text" },
+        "file": { "$ref": "#/$defs/text" },
+        "url": { "type": "string", "pattern": "^https?://" },
+        "locator": { "$ref": "#/$defs/text" },
+        "version": { "$ref": "#/$defs/text" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "snapshot": { "$ref": "#/$defs/text" }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "text": { "$ref": "#/$defs/text" },
+        "kind": { "enum": ["name", "identifier"] },
+        "sourceRef": { "$ref": "#/$defs/id" },
+        "locator": { "$ref": "#/$defs/text" }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "raw", "value", "unit", "period", "subject", "certainty"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "raw": { "$ref": "#/$defs/text" },
+        "value": { "$ref": "#/$defs/decimal" },
+        "unit": { "type": "string" },
+        "period": { "$ref": "#/$defs/text" },
+        "subject": { "$ref": "#/$defs/id" },
+        "sourceRef": { "$ref": "#/$defs/id" },
+        "from": { "$ref": "#/$defs/id" },
+        "locator": { "$ref": "#/$defs/text" },
+        "certainty": { "$ref": "#/$defs/certainty" },
+        "key": { "type": "boolean" },
+        "additive": { "type": "boolean" },
+        "partOf": { "$ref": "#/$defs/id" }
+      }
+    },
+    "operand": {
+      "oneOf": [{ "$ref": "#/$defs/id" }, { "$ref": "#/$defs/operation" }]
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "inputs"],
+      "properties": {
+        "op": { "enum": ["add", "sub", "mul", "div", "sum", "mean", "ratio", "pctChange"] },
+        "inputs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/operand" } },
+        "weights": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/operand" } }
+      }
+    },
+    "calculation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "op", "inputs", "unit", "round"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "op": { "enum": ["add", "sub", "mul", "div", "sum", "mean", "ratio", "pctChange"] },
+        "inputs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/operand" } },
+        "weights": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/operand" } },
+        "axis": { "enum": ["period", "group"] },
+        "unit": { "type": "string" },
+        "round": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["places", "mode"],
+          "properties": {
+            "places": { "type": "integer", "minimum": 0, "maximum": 12 },
+            "mode": { "enum": ["half-up", "half-even"] }
+          }
+        },
+        "display": { "enum": ["signed", "abs"] },
+        "key": { "type": "boolean" }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "claim", "conditions", "certainty", "evidenceRefs", "actionRefs"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["status", "cause"] },
+        "claim": { "$ref": "#/$defs/sentence" },
+        "conditions": { "$ref": "#/$defs/sentences" },
+        "certainty": { "$ref": "#/$defs/certainty" },
+        "evidenceRefs": { "$ref": "#/$defs/refs" },
+        "actionRefs": { "$ref": "#/$defs/refs" }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "kind", "findingRefs", "entityRefs"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/text" },
+        "kind": { "enum": ["direct", "investigate", "conditional"] },
+        "do": { "$ref": "#/$defs/sentence" },
+        "effect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "sentence"],
+          "properties": {
+            "kind": { "enum": ["money", "time", "errorRate", "throughput", "qualitative"] },
+            "sentence": { "$ref": "#/$defs/sentence" }
+          }
+        },
+        "conditions": { "$ref": "#/$defs/sentences" },
+        "status": { "$ref": "#/$defs/sentence" },
+        "target": { "$ref": "#/$defs/sentence" },
+        "obtains": { "$ref": "#/$defs/sentence" },
+        "decides": { "$ref": "#/$defs/sentence" },
+        "when": { "$ref": "#/$defs/sentence" },
+        "then": { "$ref": "#/$defs/sentence" },
+        "findingRefs": { "$ref": "#/$defs/refs" },
+        "entityRefs": { "$ref": "#/$defs/refs" }
+      }
+    },
+    "subsection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "findingRefs"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/text" },
+        "findingRefs": { "$ref": "#/$defs/refs" },
+        "actionRef": { "$ref": "#/$defs/id" },
+        "tableRefs": { "$ref": "#/$defs/refs" },
+        "chartRefs": { "$ref": "#/$defs/refs" }
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "subsections"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/text" },
+        "subsections": { "type": "array", "items": { "$ref": "#/$defs/subsection" } }
+      }
+    },
+    "summaryItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref"],
+      "properties": {
+        "ref": { "$ref": "#/$defs/id" },
+        "summary": { "$ref": "#/$defs/sentence" }
+      }
+    },
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "columns", "rows"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/text" },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "kind"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "label": { "$ref": "#/$defs/text" },
+              "kind": { "enum": ["label", "metric"] }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "cells"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "cells": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "findingRefs": { "$ref": "#/$defs/refs" },
+        "actionRefs": { "$ref": "#/$defs/refs" }
+      }
+    },
+    "chart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "kind", "items"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/text" },
+        "kind": { "const": "bar" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "metricRef", "color"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "metricRef": { "$ref": "#/$defs/id" },
+              "color": { "type": "string", "pattern": "^(neutral|increase|decrease|category-[1-9][0-9]*)$" }
+            }
+          }
+        },
+        "findingRefs": { "$ref": "#/$defs/refs" },
+        "actionRefs": { "$ref": "#/$defs/refs" }
+      }
+    },
+    "quote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text", "sourceRef"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "text": { "$ref": "#/$defs/text" },
+        "sourceRef": { "$ref": "#/$defs/id" },
+        "locator": { "$ref": "#/$defs/text" }
+      }
+    },
+    "directive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "instruction", "kind", "rules", "refs"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "instruction": { "$ref": "#/$defs/text" },
+        "kind": { "enum": ["preserve", "profile"] },
+        "rules": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Z]+-[0-9]{3}$" } },
+        "refs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } },
+        "parameter": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" },
+        "value": { "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }] }
+      },
+      "if": { "properties": { "kind": { "const": "preserve" } } },
+      "then": { "properties": { "rules": { "type": "array", "minItems": 1 } }, "not": { "anyOf": [{ "required": ["parameter"] }, { "required": ["value"] }] } },
+      "else": { "required": ["parameter", "value"] }
+    }
+  }
+}

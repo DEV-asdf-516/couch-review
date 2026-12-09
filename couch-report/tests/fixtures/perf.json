@@ -1,0 +1,112 @@
+{
+  "document": {
+    "name": "정산 배치 처리 성능 분석",
+    "meta": [{ "label": "기간", "value": "2026-09 ~ 2026-10" }, { "label": "대상", "value": "가상 정산 배치" }],
+    "lang": "ko",
+    "profile": "default",
+    "output": { "formats": ["html", "md"], "target": "file", "theme": "light" }
+  },
+  "sources": [
+    { "id": "src-runlog", "title": "배치 실행 기록", "file": "data/run-log.csv", "locator": "rows 2-61" }
+  ],
+  "entities": [
+    { "id": "ent-batch", "text": "정산 배치", "kind": "name" },
+    { "id": "ent-step", "text": "settle-step-lookup", "kind": "identifier", "sourceRef": "src-runlog" }
+  ],
+  "metrics": [
+    { "id": "m-time-before", "raw": "240ms", "value": "240", "unit": "ms", "period": "2026-09", "subject": "ent-batch", "sourceRef": "src-runlog", "locator": "row 2", "certainty": "observed", "key": true },
+    { "id": "m-time-after", "raw": "180ms", "value": "180", "unit": "ms", "period": "2026-10", "subject": "ent-batch", "sourceRef": "src-runlog", "locator": "row 32", "certainty": "observed", "key": true },
+    { "id": "m-step-share", "raw": "62%", "value": "62", "unit": "%", "period": "2026-10", "subject": "ent-step", "sourceRef": "src-runlog", "locator": "row 40", "certainty": "estimated" }
+  ],
+  "calculations": [
+    { "id": "c-time-change", "op": "pctChange", "inputs": ["m-time-before", "m-time-after"], "axis": "period", "unit": "%", "round": { "places": 0, "mode": "half-up" }, "display": "abs", "key": true }
+  ],
+  "findings": [
+    {
+      "id": "f-time-drop",
+      "kind": "status",
+      "claim": "{e:ent-batch} 평균 처리 시간 {m:m-time-before}에서 {m:m-time-after}로 {c:c-time-change} 감소",
+      "conditions": ["재시도 실행 제외"],
+      "certainty": "observed",
+      "evidenceRefs": ["m-time-before", "m-time-after", "c-time-change"],
+      "actionRefs": ["a-cache"]
+    },
+    {
+      "id": "f-step-share",
+      "kind": "cause",
+      "claim": "{e:ent-step} 단계가 처리 시간의 {m:m-step-share} 차지",
+      "conditions": ["단계별 시간은 표본 실행 기준 추정"],
+      "certainty": "estimated",
+      "evidenceRefs": ["m-step-share"],
+      "actionRefs": ["a-profile"]
+    }
+  ],
+  "actions": [
+    {
+      "id": "a-cache",
+      "title": "조회 결과 캐시 적용",
+      "kind": "direct",
+      "do": "{e:ent-step} 조회 결과 캐시 적용",
+      "effect": { "kind": "time", "sentence": "조회 단계 대기 시간 단축" },
+      "conditions": ["캐시 만료 주기는 정산 주기와 동일"],
+      "status": "미적용",
+      "findingRefs": ["f-time-drop"],
+      "entityRefs": ["ent-step"]
+    },
+    {
+      "id": "a-profile",
+      "title": "조회 단계 구간 측정",
+      "kind": "investigate",
+      "do": "{e:ent-step} 단계 구간별 소요 시간 측정",
+      "effect": { "kind": "qualitative", "sentence": "캐시 적용 범위 결정 근거 확보" },
+      "conditions": [],
+      "status": "측정 계획 수립 전",
+      "target": "{e:ent-step} 단계 실행 기록",
+      "obtains": "구간별 소요 시간 분포",
+      "decides": "캐시 적용 구간 선택",
+      "findingRefs": ["f-step-share"],
+      "entityRefs": ["ent-step"]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-time",
+      "title": "처리 시간",
+      "subsections": [
+        { "id": "sub-trend", "title": "기간별 추이", "findingRefs": ["f-time-drop"], "actionRef": "a-cache", "tableRefs": ["t-time"], "chartRefs": ["ch-time"] },
+        { "id": "sub-step", "title": "단계별 비중", "findingRefs": ["f-step-share"], "actionRef": "a-profile", "tableRefs": [], "chartRefs": [] }
+      ]
+    }
+  ],
+  "summaryRefs": [{ "ref": "f-time-drop" }, { "ref": "f-step-share" }],
+  "recommendationRefs": ["a-cache", "a-profile"],
+  "tables": [
+    {
+      "id": "t-time",
+      "title": "기간별 평균 처리 시간",
+      "columns": [
+        { "id": "col-period", "label": "기간", "kind": "label" },
+        { "id": "col-time", "label": "평균 처리 시간", "kind": "metric" }
+      ],
+      "rows": [
+        { "id": "row-before", "cells": ["이전 기간", "{m:m-time-before}"] },
+        { "id": "row-after", "cells": ["최근 기간", "{m:m-time-after}"] }
+      ],
+      "findingRefs": ["f-time-drop"]
+    }
+  ],
+  "charts": [
+    {
+      "id": "ch-time",
+      "title": "기간별 평균 처리 시간",
+      "kind": "bar",
+      "items": [
+        { "id": "bar-before", "metricRef": "m-time-before", "color": "neutral" },
+        { "id": "bar-after", "metricRef": "m-time-after", "color": "decrease" }
+      ],
+      "findingRefs": ["f-time-drop"]
+    }
+  ],
+  "quotes": [],
+  "directives": []
+}

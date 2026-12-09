@@ -1,0 +1,117 @@
+{
+  "id": "default",
+  "required": [
+    "PROSE-011",
+    "STRUCT-007",
+    "STRUCT-008",
+    "STRUCT-009",
+    "STRUCT-010",
+    "STRUCT-013",
+    "DATA-001",
+    "DATA-002",
+    "DATA-003",
+    "DATA-004",
+    "DATA-005",
+    "DATA-006",
+    "PROSE-001",
+    "PROSE-002",
+    "PROSE-003",
+    "PROSE-004",
+    "PROSE-005",
+    "PROSE-006",
+    "PROSE-007",
+    "PROSE-008",
+    "PROSE-009",
+    "PROSE-010",
+    "STRUCT-005",
+    "STRUCT-012",
+    "STRUCT-001",
+    "STRUCT-002",
+    "STRUCT-003",
+    "STRUCT-004",
+    "STRUCT-006",
+    "STRUCT-011",
+    "DESIGN-001",
+    "DESIGN-002",
+    "DESIGN-003",
+    "DESIGN-004",
+    "DESIGN-005",
+    "DESIGN-006",
+    "DESIGN-007",
+    "DESIGN-008",
+    "DESIGN-009",
+    "DESIGN-010",
+    "CHART-010",
+    "CHART-001",
+    "CHART-002",
+    "CHART-003",
+    "CHART-004",
+    "CHART-005",
+    "CHART-006",
+    "CHART-007",
+    "CHART-008",
+    "CHART-009"
+  ],
+  "parameters": {},
+  "tokens": {
+    "font": {
+      "family": "Noto Sans KR",
+      "package": "@fontsource/noto-sans-kr",
+      "weights": [
+        400,
+        700
+      ]
+    },
+    "size": {
+      "body": "16px",
+      "lineHeight": "1.7",
+      "h1": "28px",
+      "h2": "22px",
+      "h3": "18px",
+      "meta": "13px",
+      "key": "17px",
+      "keyWeight": "700",
+      "chartLabel": "12px"
+    },
+    "space": {
+      "maxWidth": "820px",
+      "sidePadding": "20px",
+      "block": "16px",
+      "section": "40px",
+      "cell": "6px 10px"
+    },
+    "chart": {
+      "width": 280,
+      "minViewport": 320,
+      "nameColumn": 150,
+      "valueColumn": 60,
+      "barHeight": 16,
+      "rowHeight": 28,
+      "labelSize": 12,
+      "maxDisplayWidth": "480px"
+    },
+    "themes": {
+      "light": {
+        "ink": "#1a1a1a",
+        "muted": "#5c5c5c",
+        "rule": "#d9d9d9",
+        "background": "#ffffff"
+      },
+      "dark": {
+        "ink": "#e6e6e6",
+        "muted": "#a6a6a6",
+        "rule": "#3a3a3a",
+        "background": "#121212"
+      }
+    }
+  },
+  "palette": {
+    "neutral": "#8c8c8c",
+    "increase": "#d55e00",
+    "decrease": "#0072b2",
+    "category-1": "#e69f00",
+    "category-2": "#009e73",
+    "category-3": "#cc79a7",
+    "category-4": "#56b4e9"
+  }
+}

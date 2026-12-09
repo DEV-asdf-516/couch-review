@@ -1,0 +1,69 @@
+{
+  "document": {
+    "name": "문서 승인 현황",
+    "meta": [{ "label": "기간", "value": "2026-11-01 ~ 2026-11-30" }],
+    "lang": "ko",
+    "profile": "default",
+    "output": { "formats": ["md"], "target": "file", "theme": "light" }
+  },
+  "sources": [
+    { "id": "src-queue", "title": "승인 대기열 내보내기", "file": "data/approval-queue.csv", "locator": "sheet queue" }
+  ],
+  "entities": [
+    { "id": "ent-purchase-doc", "text": "구매 요청서", "kind": "name" },
+    { "id": "ent-reviewer", "text": "2차 검토 단계", "kind": "name" }
+  ],
+  "metrics": [
+    { "id": "m-pending", "raw": "14건", "value": "14", "unit": "건", "period": "2026-11", "subject": "ent-purchase-doc", "sourceRef": "src-queue", "certainty": "observed", "key": true },
+    { "id": "m-wait", "raw": "3.5일", "value": "3.5", "unit": "일", "period": "2026-11", "subject": "ent-reviewer", "sourceRef": "src-queue", "certainty": "observed", "key": true }
+  ],
+  "calculations": [],
+  "findings": [
+    {
+      "id": "f-pending",
+      "kind": "status",
+      "claim": "{e:ent-purchase-doc} 승인 대기 {m:m-pending}",
+      "conditions": [],
+      "certainty": "observed",
+      "evidenceRefs": ["m-pending"],
+      "actionRefs": ["a-delegate"]
+    },
+    {
+      "id": "f-wait",
+      "kind": "cause",
+      "claim": "{e:ent-reviewer} 평균 대기 {m:m-wait}",
+      "conditions": ["반려 후 재상신 건 제외"],
+      "certainty": "unverified",
+      "evidenceRefs": ["m-wait", "src-queue"],
+      "actionRefs": ["a-delegate"]
+    }
+  ],
+  "actions": [
+    {
+      "id": "a-delegate",
+      "title": "검토 위임 기준 지정",
+      "kind": "direct",
+      "do": "{e:ent-reviewer} 위임 가능 금액 범위 지정",
+      "effect": { "kind": "time", "sentence": "{e:ent-purchase-doc} 승인 대기 시간 단축" },
+      "conditions": [],
+      "status": "기준 초안 없음",
+      "findingRefs": ["f-pending", "f-wait"],
+      "entityRefs": ["ent-reviewer", "ent-purchase-doc"]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-queue",
+      "title": "승인 대기",
+      "subsections": [
+        { "id": "sub-queue", "title": "대기 건수와 시간", "findingRefs": ["f-pending", "f-wait"], "actionRef": "a-delegate", "tableRefs": [], "chartRefs": [] }
+      ]
+    }
+  ],
+  "summaryRefs": [{ "ref": "f-pending", "summary": "{e:ent-purchase-doc} 승인 대기 {m:m-pending}" }],
+  "recommendationRefs": ["a-delegate"],
+  "tables": [],
+  "charts": [],
+  "quotes": [],
+  "directives": []
+}

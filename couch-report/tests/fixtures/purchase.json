@@ -1,0 +1,82 @@
+{
+  "document": {
+    "name": "저장 장비 구매 비교",
+    "meta": [{ "label": "비교 시점", "value": "2026-11" }],
+    "lang": "ko",
+    "profile": "default",
+    "output": { "formats": ["html"], "target": "file", "theme": "light" }
+  },
+  "sources": [
+    { "id": "src-quote-a", "title": "후보 가 견적서", "file": "data/quote-ga.pdf", "locator": "p.2" },
+    { "id": "src-quote-b", "title": "후보 나 견적서", "file": "data/quote-na.pdf", "locator": "p.1" }
+  ],
+  "entities": [
+    { "id": "ent-ga", "text": "후보 가 장비", "kind": "name", "sourceRef": "src-quote-a" },
+    { "id": "ent-na", "text": "후보 나 장비", "kind": "name", "sourceRef": "src-quote-b" }
+  ],
+  "metrics": [
+    { "id": "m-price-ga", "raw": "1,200만원", "value": "1200", "unit": "만원", "period": "2026-11", "subject": "ent-ga", "sourceRef": "src-quote-a", "certainty": "observed", "key": true },
+    { "id": "m-price-na", "raw": "980만원", "value": "980", "unit": "만원", "period": "2026-11", "subject": "ent-na", "sourceRef": "src-quote-b", "certainty": "observed", "key": true },
+    { "id": "m-cap-ga", "raw": "48TB", "value": "48", "unit": "TB", "period": "2026-11", "subject": "ent-ga", "sourceRef": "src-quote-a", "certainty": "observed" },
+    { "id": "m-cap-na", "raw": "36TB", "value": "36", "unit": "TB", "period": "2026-11", "subject": "ent-na", "sourceRef": "src-quote-b", "certainty": "observed" }
+  ],
+  "calculations": [
+    { "id": "c-price-gap", "op": "sub", "inputs": ["m-price-ga", "m-price-na"], "axis": "group", "unit": "만원", "round": { "places": 0, "mode": "half-even" }, "key": true }
+  ],
+  "findings": [
+    {
+      "id": "f-price-gap",
+      "kind": "status",
+      "claim": "{e:ent-ga} 견적이 {e:ent-na}보다 {c:c-price-gap} 높음",
+      "conditions": ["설치비 포함 견적 기준"],
+      "certainty": "observed",
+      "evidenceRefs": ["m-price-ga", "m-price-na", "c-price-gap"],
+      "actionRefs": ["a-choose"]
+    }
+  ],
+  "actions": [
+    {
+      "id": "a-choose",
+      "title": "용량 요구에 따른 후보 선택",
+      "kind": "conditional",
+      "do": "필요 용량 기준으로 {e:ent-na} 또는 {e:ent-ga} 선택",
+      "effect": { "kind": "money", "sentence": "구매 비용 {c:c-price-gap} 절감 가능" },
+      "conditions": ["필요 용량은 다음 분기 증가분 포함"],
+      "status": "필요 용량 산정 전",
+      "when": "필요 용량이 {m:m-cap-na} 이하",
+      "then": "{e:ent-na} 구매",
+      "findingRefs": ["f-price-gap"],
+      "entityRefs": ["ent-ga", "ent-na"]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-price",
+      "title": "가격과 용량",
+      "subsections": [
+        { "id": "sub-compare", "title": "후보별 비교", "findingRefs": ["f-price-gap"], "actionRef": "a-choose", "tableRefs": ["t-compare"], "chartRefs": [] }
+      ]
+    }
+  ],
+  "summaryRefs": [{ "ref": "f-price-gap" }],
+  "recommendationRefs": ["a-choose"],
+  "tables": [
+    {
+      "id": "t-compare",
+      "title": "후보별 가격과 용량",
+      "columns": [
+        { "id": "col-item", "label": "후보", "kind": "label" },
+        { "id": "col-price", "label": "견적", "kind": "metric" },
+        { "id": "col-cap", "label": "용량", "kind": "metric" }
+      ],
+      "rows": [
+        { "id": "row-ga", "cells": ["{e:ent-ga}", "{m:m-price-ga}", "{m:m-cap-ga}"] },
+        { "id": "row-na", "cells": ["{e:ent-na}", "{m:m-price-na}", "{m:m-cap-na}"] }
+      ],
+      "findingRefs": ["f-price-gap"]
+    }
+  ],
+  "charts": [],
+  "quotes": [],
+  "directives": []
+}
