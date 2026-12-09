@@ -1,0 +1,6 @@
+.claude/
+.agent-work/
+node_modules/
+.DS_Store
+.codex/
+feature-live
