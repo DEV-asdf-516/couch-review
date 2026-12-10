@@ -1,0 +1,4 @@
+{"type":"mode","sessionId":"c-alpha","mode":"default"}
+{"type":"user","uuid":"c-alpha-u0","parentUuid":null,"sessionId":"c-alpha","timestamp":"2026-05-01T10:00:00.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":false,"message":{"role":"user","content":"alpha"},"origin":{"kind":"human"}}
+{"type":"user","uuid":"c-alpha-u1","parentUuid":"c-alpha-u0","sessionId":"c-alpha","timestamp":"2026-05-01T10:00:00.000Z","version":"2.1.300","cwd":"/work/second","isSidechain":false,"message":{"role":"user","content":"alpha"},"origin":{"kind":"human"}}
+{"type":"ai-title","sessionId":"c-alpha","aiTitle":"no time"}

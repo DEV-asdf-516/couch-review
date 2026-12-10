@@ -1,0 +1,5 @@
+{"timestamp":"2026-02-03T10:00:00.000Z","ordinal":0,"type":"session_meta","payload":{"id":"demo-legacy","session_id":"native-y","timestamp":"2026-02-03T10:00:00.000Z","cwd":"/work/demo","originator":"codex_exec","cli_version":"0.40.0","source":"exec","thread_source":"user","history_mode":"legacy"}}
+{"timestamp":"2026-02-03T10:00:01.000Z","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Hello"}]}}
+{"timestamp":"2026-02-03T10:00:02.000Z","ordinal":2,"type":"event_msg","payload":{"type":"user_message","message":"Hello"}}
+{"timestamp":"2026-02-03T10:00:03.000Z","ordinal":3,"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Hi"}]}}
+{"timestamp":"2026-02-03T10:00:04.000Z","ordinal":4,"type":"event_msg","payload":{"type":"agent_message","message":"Hi"}}

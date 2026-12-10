@@ -1,0 +1,2 @@
+{"type":"derived-from","sessionId":"l-lost","v":1,"sessions":[{"id":"l-nowhere","type":"claude_code_session","via":"resume"}]}
+{"type":"user","uuid":"v01","parentUuid":null,"sessionId":"l-lost","timestamp":"2026-03-01T09:00:01.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":false,"origin":{"kind":"human"},"turnOrigin":"human","message":{"role":"user","content":"Lost"}}

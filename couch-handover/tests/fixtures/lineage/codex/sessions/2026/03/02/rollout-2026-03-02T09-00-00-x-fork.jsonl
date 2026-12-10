@@ -1,0 +1,6 @@
+{"timestamp":"2026-03-02T09:00:07.000Z","ordinal":7,"type":"session_meta","payload":{"id":"x-fork","session_id":"native-l","timestamp":"2026-03-02T09:00:00.000Z","cwd":"/work/demo","originator":"codex_exec","cli_version":"0.160.1","source":"exec","thread_source":"user","forked_from_id":"x-base","history_base":{"thread_id":"x-base","end_ordinal_exclusive":7}}}
+{"timestamp":"2026-03-02T09:00:08.000Z","ordinal":8,"type":"event_msg","payload":{"type":"task_started","turn_id":"f1"}}
+{"timestamp":"2026-03-02T09:00:09.000Z","ordinal":9,"type":"compacted","payload":{"message":"Summary of the base","replacement_history":[]}}
+{"timestamp":"2026-03-02T09:00:10.000Z","ordinal":10,"type":"event_msg","payload":{"type":"item_completed","thread_id":"x-fork","turn_id":"f1","item":{"type":"UserMessage","id":"fu1","content":[{"type":"text","text":"Fork question"}]}}}
+{"timestamp":"2026-03-02T09:00:11.000Z","ordinal":11,"type":"event_msg","payload":{"type":"item_completed","thread_id":"x-fork","turn_id":"f1","item":{"type":"AgentMessage","id":"fa1","content":[{"type":"Text","text":"Fork answer"}]}}}
+{"timestamp":"2026-03-02T09:00:12.000Z","ordinal":12,"type":"event_msg","payload":{"type":"task_complete","turn_id":"f1"}}

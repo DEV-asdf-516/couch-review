@@ -1,0 +1,4 @@
+{"timestamp":"2026-05-01T16:00:00.000Z","ordinal":0,"type":"session_meta","payload":{"id":"x-child","session_id":"native","cwd":"/work/demo","cli_version":"0.160.1","source":{"subagent":{"other":"review"}}}}
+{"timestamp":"2026-05-01T16:00:00.000Z","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"t1"}}
+{"timestamp":"2026-05-01T16:00:00.000Z","ordinal":2,"type":"event_msg","payload":{"type":"item_completed","turn_id":"t1","item":{"type":"UserMessage","id":"u1","content":[{"type":"text","text":"child thread"}]}}}
+{"timestamp":"2026-05-01T16:00:00.000Z","ordinal":3,"type":"event_msg","payload":{"type":"task_complete","turn_id":"t1"}}

@@ -1,0 +1,339 @@
+schema_version: 1
+exporter_version: 0.1.0
+toon_spec_version: "4.4"
+provider: codex
+root_session_id: y-main
+selection:
+  turn_range:
+    from: 1
+    to: 1
+  total_turns: 1
+  options:
+    last: null
+    from_turn: null
+    to_turn: null
+    include_tools: true
+    include_agents: true
+    include_ancestors: true
+    branch: null
+    max_bytes: null
+    allow_partial: false
+    allow_unknown: false
+    user_redact_rules: 0
+    no_redact: false
+sources[4]:
+  - file: "codex:y-base:rollout"
+    compression: null
+    bytes_read: 1478
+    records: 8
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions[1]: 0.160.1
+    source_host: null
+    support_status: verified
+  - file: "codex:y-main:rollout"
+    compression: null
+    bytes_read: 2609
+    records: 12
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions[1]: 0.160.1
+    source_host: null
+    support_status: verified
+  - file: "codex:y-z-first:rollout"
+    compression: null
+    bytes_read: 1154
+    records: 5
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions[1]: 0.160.1
+    source_host: null
+    support_status: verified
+  - file: "codex:y-a-second:rollout"
+    compression: null
+    bytes_read: 1158
+    records: 5
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions[1]: 0.160.1
+    source_host: null
+    support_status: verified
+sessions[4]:
+  - session_id: y-base
+    native_session_id: native-l
+    relation: ancestor
+    parent_session_id: null
+    link_event_id: null
+    status: included
+    turn_range:
+      from: 1
+      to: 1
+    open_turn_id: null
+  - session_id: y-main
+    native_session_id: native-l
+    relation: selected
+    parent_session_id: y-base
+    link_event_id: null
+    status: included
+    turn_range:
+      from: 1
+      to: 1
+    open_turn_id: null
+  - session_id: y-z-first
+    native_session_id: native-l
+    relation: subagent
+    parent_session_id: y-main
+    link_event_id: call_z
+    status: included
+    turn_range: null
+    open_turn_id: null
+  - session_id: y-a-second
+    native_session_id: native-l
+    relation: subagent
+    parent_session_id: y-main
+    link_event_id: call_a
+    status: included
+    turn_range: null
+    open_turn_id: null
+statistics:
+  records_read: 30
+  events_emitted: 13
+  duplicate_records: 0
+  redacted_records: 0
+  truncated_records: 0
+  incomplete: false
+  exclusions[3]{name,count}:
+    agent_activity,2
+    inactive_branch,3
+    telemetry,12
+  redactions: []
+warnings: []
+events[13]:
+  - seq: 1
+    session_id: y-base
+    source_host: null
+    source_ref:
+      file: "codex:y-base:rollout"
+      line: 3
+      block: null
+    event_id: bu1
+    turn_id: b1
+    timestamp: "2026-03-02T09:00:02.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: 기본 질문
+  - seq: 2
+    session_id: y-base
+    source_host: null
+    source_ref:
+      file: "codex:y-base:rollout"
+      line: 4
+      block: null
+    event_id: ba1
+    turn_id: b1
+    timestamp: "2026-03-02T09:00:03.000Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: Base answer
+  - seq: 3
+    session_id: y-main
+    source_host: null
+    source_ref:
+      file: "codex:y-main:rollout"
+      line: 3
+      block: null
+    event_id: mu1
+    turn_id: m1
+    timestamp: "2026-03-02T09:00:07.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: "Fork question: \"a, b\""
+  - seq: 4
+    session_id: y-main
+    source_host: null
+    source_ref:
+      file: "codex:y-main:rollout"
+      line: 4
+      block: null
+    event_id: null
+    turn_id: m1
+    timestamp: "2026-03-02T09:00:08.000Z"
+    role: assistant
+    kind: tool_call
+    parent_id: null
+    call_id: call_z
+    content:
+      name: spawn_agent
+      input: "{}"
+  - seq: 5
+    session_id: y-main
+    source_host: null
+    source_ref:
+      file: "codex:y-main:rollout"
+      line: 6
+      block: null
+    event_id: null
+    turn_id: m1
+    timestamp: "2026-03-02T09:00:10.000Z"
+    role: tool
+    kind: tool_result
+    parent_id: null
+    call_id: call_z
+    content:
+      status: null
+      output: "{}"
+  - seq: 6
+    session_id: y-main
+    source_host: null
+    source_ref:
+      file: "codex:y-main:rollout"
+      line: 7
+      block: null
+    event_id: null
+    turn_id: m1
+    timestamp: "2026-03-02T09:00:11.000Z"
+    role: assistant
+    kind: tool_call
+    parent_id: null
+    call_id: call_a
+    content:
+      name: spawn_agent
+      input: "{}"
+  - seq: 7
+    session_id: y-main
+    source_host: null
+    source_ref:
+      file: "codex:y-main:rollout"
+      line: 9
+      block: null
+    event_id: null
+    turn_id: m1
+    timestamp: "2026-03-02T09:00:13.000Z"
+    role: tool
+    kind: tool_result
+    parent_id: null
+    call_id: call_a
+    content:
+      status: null
+      output: "{}"
+  - seq: 8
+    session_id: y-main
+    source_host: null
+    source_ref:
+      file: "codex:y-main:rollout"
+      line: 10
+      block: null
+    event_id: exec-1
+    turn_id: m1
+    timestamp: "2026-03-02T09:00:14.000Z"
+    role: tool
+    kind: tool_execution
+    parent_id: null
+    call_id: null
+    content:
+      name: CommandExecution
+      input:
+        command[2]: make,check
+        cwd: /work/demo
+        source: agent
+      status: failed
+      output:
+        aggregated_output: "no rule\n"
+        exit_code: 2
+  - seq: 9
+    session_id: y-main
+    source_host: null
+    source_ref:
+      file: "codex:y-main:rollout"
+      line: 11
+      block: null
+    event_id: ma1
+    turn_id: m1
+    timestamp: "2026-03-02T09:00:15.000Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: 完了しました
+  - seq: 10
+    session_id: y-z-first
+    source_host: null
+    source_ref:
+      file: "codex:y-z-first:rollout"
+      line: 3
+      block: null
+    event_id: amsg-2
+    turn_id: null
+    timestamp: "2026-03-02T09:00:02.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content[2]:
+      - type: text
+        text: First task
+      - type: encrypted_content
+        media_type: null
+        file_name: null
+        body_omitted: true
+  - seq: 11
+    session_id: y-z-first
+    source_host: null
+    source_ref:
+      file: "codex:y-z-first:rollout"
+      line: 4
+      block: null
+    event_id: za
+    turn_id: null
+    timestamp: "2026-03-02T09:00:03.000Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: First answer
+  - seq: 12
+    session_id: y-a-second
+    source_host: null
+    source_ref:
+      file: "codex:y-a-second:rollout"
+      line: 3
+      block: null
+    event_id: amsg-2
+    turn_id: null
+    timestamp: "2026-03-02T09:00:02.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content[2]:
+      - type: text
+        text: Second task
+      - type: encrypted_content
+        media_type: null
+        file_name: null
+        body_omitted: true
+  - seq: 13
+    session_id: y-a-second
+    source_host: null
+    source_ref:
+      file: "codex:y-a-second:rollout"
+      line: 4
+      block: null
+    event_id: aa
+    turn_id: null
+    timestamp: "2026-03-02T09:00:03.000Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: Second answer

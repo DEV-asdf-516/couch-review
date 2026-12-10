@@ -1,0 +1,1 @@
+{"type":"user","uuid":"x01","parentUuid":null,"sessionId":"l-cleared","timestamp":"2026-03-01T09:00:01.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":false,"origin":{"kind":"human"},"turnOrigin":"human","message":{"role":"user","content":"Cleared question"}}

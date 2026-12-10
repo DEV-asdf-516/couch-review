@@ -1,0 +1,317 @@
+schema_version: 1
+exporter_version: 0.1.0
+toon_spec_version: "4.4"
+provider: codex
+root_session_id: 0199demo-0000-7000-8000-000000000001
+selection:
+  turn_range:
+    from: 1
+    to: 6
+  total_turns: 6
+  options:
+    last: null
+    from_turn: null
+    to_turn: null
+    include_tools: false
+    include_agents: false
+    include_ancestors: false
+    branch: null
+    max_bytes: null
+    allow_partial: false
+    allow_unknown: false
+    user_redact_rules: 0
+    no_redact: false
+sources[1]:
+  - file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+    compression: null
+    bytes_read: 16462
+    records: 67
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions[1]: 0.160.1
+    source_host: null
+    support_status: verified
+sessions[1]{session_id,native_session_id,relation,parent_session_id,link_event_id,status,turn_range{from,to},open_turn_id}:
+  0199demo-0000-7000-8000-000000000001,native-1,selected,null,null,included,1,6,turn-f
+statistics:
+  records_read: 67
+  events_emitted: 16
+  duplicate_records: 12
+  redacted_records: 0
+  truncated_records: 0
+  incomplete: false
+  exclusions[8]{name,count}:
+    agent_activity,1
+    developer_message,1
+    host_injected,1
+    telemetry,18
+    thinking,2
+    tool_call,5
+    tool_execution,7
+    tool_result,4
+  redactions: []
+warnings[2]{code,file,line,block,subject,count}:
+  UNPAIRED_REPRESENTATION,"codex:0199demo-0000-7000-8000-000000000001:rollout",55,null,null,1
+  USER_ANSWERS_IN_TOOLS,"codex:0199demo-0000-7000-8000-000000000001:rollout",39,null,null,1
+events[16]:
+  - seq: 1
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 8
+      block: null
+    event_id: u1
+    turn_id: turn-a
+    timestamp: "2026-02-03T10:00:07.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: "  인증 모듈을 구현해 주세요 🙂  "
+  - seq: 2
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 11
+      block: null
+    event_id: a1
+    turn_id: turn-a
+    timestamp: "2026-02-03T10:00:10.000Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: "はい、始めます。\n\n```rust\nfn main() {\n\tprintln!(\"a, b: c\");\n}\n```\n"
+  - seq: 3
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 20
+      block: null
+    event_id: u2
+    turn_id: turn-a
+    timestamp: "2026-02-03T10:00:19.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: Redis도 적용해
+  - seq: 4
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 22
+      block: null
+    event_id: a2
+    turn_id: turn-a
+    timestamp: "2026-02-03T10:00:21.000Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: "계속할게요.\r\nline two\r\n"
+  - seq: 5
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 28
+      block: null
+    event_id: u3
+    turn_id: turn-b
+    timestamp: "2026-02-03T10:00:27.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content[3]:
+      - type: text
+        text: see this
+      - type: image
+        media_type: image/png
+        file_name: null
+        body_omitted: true
+      - type: image
+        media_type: null
+        file_name: shot.jpg
+        body_omitted: true
+  - seq: 6
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 40
+      block: null
+    event_id: a3
+    turn_id: turn-b
+    timestamp: "2026-02-03T10:00:39.000Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content[2]:
+      - type: text
+        text: Which one?
+      - type: questions
+        questions[1]:
+          - title: Pick
+            options[2]: A,B
+  - seq: 7
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 41
+      block: null
+    event_id: a4
+    turn_id: turn-b
+    timestamp: "2026-02-03T10:00:40.000Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: 같은 문장입니다.
+  - seq: 8
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 47
+      block: null
+    event_id: u4
+    turn_id: turn-c
+    timestamp: "2026-02-03T10:00:46.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: 계속해 주세요.
+  - seq: 9
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 48
+      block: null
+    event_id: a5
+    turn_id: turn-c
+    timestamp: "2026-02-03T10:00:47.000Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: 같은 문장입니다.
+  - seq: 10
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 54
+      block: null
+    event_id: u5
+    turn_id: turn-d
+    timestamp: "2026-02-03T10:00:53.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: 계속해 주세요.
+  - seq: 11
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 55
+      block: null
+    event_id: lone
+    turn_id: turn-d
+    timestamp: "2026-02-03T10:00:54.000Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: Only a response
+  - seq: 12
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 56
+      block: null
+    event_id: null
+    turn_id: turn-d
+    timestamp: "2026-02-03T10:00:55.000Z"
+    role: system
+    kind: lifecycle
+    parent_id: null
+    call_id: null
+    content:
+      type: turn_aborted
+      text: interrupted
+  - seq: 13
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 60
+      block: null
+    event_id: u6
+    turn_id: turn-e
+    timestamp: "2026-02-03T10:00:59.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: 계속해 주세요.
+  - seq: 14
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 61
+      block: null
+    event_id: null
+    turn_id: turn-e
+    timestamp: "2026-02-03T10:01:00.000Z"
+    role: system
+    kind: lifecycle
+    parent_id: null
+    call_id: null
+    content:
+      type: turn_error
+      text: stream disconnected
+  - seq: 15
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 65
+      block: null
+    event_id: u7
+    turn_id: turn-f
+    timestamp: "2026-02-03T10:01:04.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: 마지막 질문
+  - seq: 16
+    session_id: 0199demo-0000-7000-8000-000000000001
+    source_host: null
+    source_ref:
+      file: "codex:0199demo-0000-7000-8000-000000000001:rollout"
+      line: 66
+      block: null
+    event_id: a6
+    turn_id: turn-f
+    timestamp: "2026-02-03T10:01:05.000Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: Working on it

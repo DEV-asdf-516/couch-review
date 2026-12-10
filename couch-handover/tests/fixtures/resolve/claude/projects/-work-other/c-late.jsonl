@@ -1,0 +1,3 @@
+{"type":"mode","sessionId":"c-late","mode":"default"}
+{"type":"user","uuid":"c-late-u0","parentUuid":null,"sessionId":"c-late","timestamp":"2026-05-01T12:00:00.000Z","version":"2.1.300","cwd":"/work/other","isSidechain":false,"message":{"role":"user","content":"late"},"origin":{"kind":"human"}}
+{"type":"ai-title","sessionId":"c-late","aiTitle":"no time"}

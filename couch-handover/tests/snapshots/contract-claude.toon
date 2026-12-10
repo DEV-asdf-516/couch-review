@@ -1,0 +1,404 @@
+schema_version: 1
+exporter_version: 0.1.0
+toon_spec_version: "4.4"
+provider: claude
+root_session_id: k-main
+selection:
+  turn_range:
+    from: 1
+    to: 3
+  total_turns: 3
+  options:
+    last: null
+    from_turn: null
+    to_turn: null
+    include_tools: true
+    include_agents: true
+    include_ancestors: true
+    branch: null
+    max_bytes: null
+    allow_partial: false
+    allow_unknown: false
+    user_redact_rules: 0
+    no_redact: false
+sources[4]:
+  - file: "claude:k-old:main"
+    compression: null
+    bytes_read: 1201
+    records: 4
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions[1]: 2.1.300
+    source_host: null
+    support_status: verified
+  - file: "claude:k-main:main"
+    compression: null
+    bytes_read: 3723
+    records: 13
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions[1]: 2.1.300
+    source_host: null
+    support_status: verified
+  - file: "claude:k-main:agent:z-first"
+    compression: null
+    bytes_read: 540
+    records: 2
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions[1]: 2.1.300
+    source_host: null
+    support_status: verified
+  - file: "claude:k-main:agent:a-second"
+    compression: null
+    bytes_read: 544
+    records: 2
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions[1]: 2.1.300
+    source_host: null
+    support_status: verified
+sessions[4]:
+  - session_id: k-old
+    native_session_id: k-old
+    relation: ancestor
+    parent_session_id: null
+    link_event_id: null
+    status: included
+    turn_range:
+      from: 1
+      to: 1
+    open_turn_id: null
+  - session_id: k-main
+    native_session_id: k-main
+    relation: selected
+    parent_session_id: k-old
+    link_event_id: null
+    status: included
+    turn_range:
+      from: 1
+      to: 3
+    open_turn_id: null
+  - session_id: z-first
+    native_session_id: k-main
+    relation: subagent
+    parent_session_id: k-main
+    link_event_id: m02
+    status: included
+    turn_range: null
+    open_turn_id: null
+  - session_id: a-second
+    native_session_id: k-main
+    relation: subagent
+    parent_session_id: k-main
+    link_event_id: m03
+    status: included
+    turn_range: null
+    open_turn_id: null
+statistics:
+  records_read: 21
+  events_emitted: 18
+  duplicate_records: 2
+  redacted_records: 0
+  truncated_records: 0
+  incomplete: false
+  exclusions[1]{name,count}:
+    telemetry,1
+  redactions: []
+warnings: []
+events[18]:
+  - seq: 1
+    session_id: k-old
+    source_host: null
+    source_ref:
+      file: "claude:k-old:main"
+      line: 1
+      block: null
+    event_id: p01
+    turn_id: turn-1
+    timestamp: "2026-03-01T06:00:01.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: "첫 질문입니다\n\n두 번째 줄"
+  - seq: 2
+    session_id: k-old
+    source_host: null
+    source_ref:
+      file: "claude:k-old:main"
+      line: 2
+      block: 0
+    event_id: p02
+    turn_id: turn-1
+    timestamp: "2026-03-01T06:00:02.000Z"
+    role: assistant
+    kind: message
+    parent_id: p01
+    call_id: null
+    content: はい、了解です 🙂
+  - seq: 3
+    session_id: k-main
+    source_host: null
+    source_ref:
+      file: "claude:k-main:main"
+      line: 2
+      block: null
+    event_id: p03
+    turn_id: turn-1
+    timestamp: "2026-03-01T06:00:03.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: Shared question
+  - seq: 4
+    session_id: k-main
+    source_host: null
+    source_ref:
+      file: "claude:k-main:main"
+      line: 3
+      block: 0
+    event_id: p04
+    turn_id: turn-1
+    timestamp: "2026-03-01T06:00:04.000Z"
+    role: assistant
+    kind: message
+    parent_id: p03
+    call_id: null
+    content: Shared answer
+  - seq: 5
+    session_id: k-main
+    source_host: null
+    source_ref:
+      file: "claude:k-main:main"
+      line: 4
+      block: null
+    event_id: m01
+    turn_id: turn-2
+    timestamp: "2026-03-01T09:00:01.000Z"
+    role: user
+    kind: message
+    parent_id: p04
+    call_id: null
+    content: "Run the checks\twith, commas: \"quotes\" and \\ slashes"
+  - seq: 6
+    session_id: k-main
+    source_host: null
+    source_ref:
+      file: "claude:k-main:main"
+      line: 5
+      block: 0
+    event_id: m02
+    turn_id: turn-2
+    timestamp: "2026-03-01T09:00:02.000Z"
+    role: assistant
+    kind: tool_call
+    parent_id: m01
+    call_id: toolu_first
+    content:
+      name: Agent
+      input:
+        prompt: demo
+  - seq: 7
+    session_id: k-main
+    source_host: null
+    source_ref:
+      file: "claude:k-main:main"
+      line: 6
+      block: 0
+    event_id: m03
+    turn_id: turn-2
+    timestamp: "2026-03-01T09:00:03.000Z"
+    role: assistant
+    kind: tool_call
+    parent_id: m02
+    call_id: toolu_second
+    content:
+      name: Agent
+      input:
+        prompt: demo
+  - seq: 8
+    session_id: k-main
+    source_host: null
+    source_ref:
+      file: "claude:k-main:main"
+      line: 7
+      block: 0
+    event_id: m04
+    turn_id: turn-2
+    timestamp: "2026-03-01T09:00:04.000Z"
+    role: tool
+    kind: tool_result
+    parent_id: m03
+    call_id: toolu_second
+    content:
+      status: null
+      output: started
+  - seq: 9
+    session_id: k-main
+    source_host: null
+    source_ref:
+      file: "claude:k-main:main"
+      line: 8
+      block: 0
+    event_id: m05
+    turn_id: turn-2
+    timestamp: "2026-03-01T09:00:05.000Z"
+    role: tool
+    kind: tool_result
+    parent_id: m04
+    call_id: toolu_first
+    content:
+      status: null
+      output: started
+  - seq: 10
+    session_id: k-main
+    source_host: null
+    source_ref:
+      file: "claude:k-main:main"
+      line: 9
+      block: 0
+    event_id: m06
+    turn_id: turn-2
+    timestamp: "2026-03-01T09:00:06.000Z"
+    role: assistant
+    kind: tool_call
+    parent_id: m05
+    call_id: toolu_bash
+    content:
+      name: Bash
+      input:
+        command: "make check\n"
+        env:
+          a: null
+          b: true
+          list: []
+          map:
+        timeout: 1.5
+  - seq: 11
+    session_id: k-main
+    source_host: null
+    source_ref:
+      file: "claude:k-main:main"
+      line: 10
+      block: 0
+    event_id: m07
+    turn_id: turn-2
+    timestamp: "2026-03-01T09:00:07.000Z"
+    role: tool
+    kind: tool_result
+    parent_id: m06
+    call_id: toolu_bash
+    content:
+      status: null
+      output: "line 1\r\nline 2\n"
+  - seq: 12
+    session_id: k-main
+    source_host: null
+    source_ref:
+      file: "claude:k-main:main"
+      line: 11
+      block: 0
+    event_id: m08
+    turn_id: turn-2
+    timestamp: "2026-03-01T09:00:08.000Z"
+    role: assistant
+    kind: message
+    parent_id: m07
+    call_id: null
+    content: "```rust\nfn main() {}\n```\n"
+  - seq: 13
+    session_id: k-main
+    source_host: null
+    source_ref:
+      file: "claude:k-main:main"
+      line: 12
+      block: null
+    event_id: m09
+    turn_id: turn-3
+    timestamp: "2026-03-01T09:00:09.000Z"
+    role: user
+    kind: message
+    parent_id: m08
+    call_id: null
+    content: Shared question
+  - seq: 14
+    session_id: k-main
+    source_host: null
+    source_ref:
+      file: "claude:k-main:main"
+      line: 13
+      block: 0
+    event_id: m10
+    turn_id: turn-3
+    timestamp: "2026-03-01T09:00:10.000Z"
+    role: assistant
+    kind: message
+    parent_id: m09
+    call_id: null
+    content: ""
+  - seq: 15
+    session_id: z-first
+    source_host: null
+    source_ref:
+      file: "claude:k-main:agent:z-first"
+      line: 1
+      block: null
+    event_id: z01
+    turn_id: null
+    timestamp: "2026-03-01T10:00:01.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: First task
+  - seq: 16
+    session_id: z-first
+    source_host: null
+    source_ref:
+      file: "claude:k-main:agent:z-first"
+      line: 2
+      block: 0
+    event_id: z02
+    turn_id: null
+    timestamp: "2026-03-01T10:00:02.000Z"
+    role: assistant
+    kind: message
+    parent_id: z01
+    call_id: null
+    content: First answer
+  - seq: 17
+    session_id: a-second
+    source_host: null
+    source_ref:
+      file: "claude:k-main:agent:a-second"
+      line: 1
+      block: null
+    event_id: a01
+    turn_id: null
+    timestamp: "2026-03-01T10:00:01.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: Second task
+  - seq: 18
+    session_id: a-second
+    source_host: null
+    source_ref:
+      file: "claude:k-main:agent:a-second"
+      line: 2
+      block: 0
+    event_id: a02
+    turn_id: null
+    timestamp: "2026-03-01T10:00:02.000Z"
+    role: assistant
+    kind: message
+    parent_id: a01
+    call_id: null
+    content: Second answer

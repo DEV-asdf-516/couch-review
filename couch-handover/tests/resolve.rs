@@ -1,0 +1,393 @@
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+use std::time::{Duration, SystemTime};
+
+use serde_json::{Value, json};
+
+const ROLLOUT: &str = "0199demo-0000-7000-8000-000000000001";
+const ROLLOUT_NAME: &str = "rollout-2026-02-03T10-00-00-0199demo-0000-7000-8000-000000000001.jsonl";
+
+struct Roots(tempfile::TempDir);
+
+impl Roots {
+    fn empty() -> Self {
+        Self(tempfile::tempdir().unwrap())
+    }
+
+    fn with_fixtures() -> Self {
+        let roots = Self::empty();
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/resolve");
+        let home = roots.path("home").to_str().unwrap().to_owned();
+        copy(&source, roots.0.path(), &home);
+        roots
+    }
+
+    fn path(&self, relative: &str) -> PathBuf {
+        self.0.path().join(relative)
+    }
+
+    fn add(&self, relative: &str, bytes: &[u8]) {
+        let path = self.path(relative);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+    }
+
+    fn run(&self, arguments: &[&str]) -> Output {
+        let work = self.path("work");
+        fs::create_dir_all(&work).unwrap();
+        Command::new(env!("CARGO_BIN_EXE_couch-handover"))
+            .env_clear()
+            .env("HOME", self.path("home"))
+            .env("CLAUDE_CONFIG_DIR", self.path("claude"))
+            .env("CODEX_HOME", self.path("codex"))
+            .current_dir(work)
+            .args(arguments)
+            .output()
+            .unwrap()
+    }
+
+    fn export(&self, arguments: &[&str]) -> Value {
+        let output = self.run(&[arguments, &["--stdout"]].concat());
+        assert!(output.status.success(), "{}", stderr(&output));
+        toon_format::decode_strict(std::str::from_utf8(&output.stdout).unwrap()).unwrap()
+    }
+
+    fn fails(&self, arguments: &[&str], exit_code: i32, code: &str) -> String {
+        let output = self.run(arguments);
+        let message = stderr(&output);
+        assert_eq!(output.status.code(), Some(exit_code), "{message}");
+        assert!(output.stdout.is_empty());
+        assert!(
+            message.starts_with(&format!("error[{code}]: ")),
+            "{message}"
+        );
+        assert_eq!(message.lines().count(), 1, "{message}");
+        assert!(!self.path("work/handover.toon").exists());
+        message
+    }
+
+    fn list(&self, arguments: &[&str]) -> Vec<String> {
+        let output = self.run(&[&["list"], arguments].concat());
+        assert!(output.status.success(), "{}", stderr(&output));
+        let text = String::from_utf8(output.stdout).unwrap();
+        text.lines().map(str::to_owned).collect()
+    }
+}
+
+fn copy(from: &Path, to: &Path, home: &str) {
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.path().is_dir() {
+            fs::create_dir_all(&target).unwrap();
+            copy(&entry.path(), &target, home);
+        } else {
+            let text = fs::read_to_string(entry.path()).unwrap();
+            fs::write(target, text.replace("@HOME@", home)).unwrap();
+        }
+    }
+}
+
+fn codex_fixture(name: &str) -> Vec<u8> {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/codex");
+    fs::read(fixtures.join(name)).unwrap()
+}
+
+fn stderr(output: &Output) -> String {
+    String::from_utf8(output.stderr.clone()).unwrap()
+}
+
+fn contents(document: &Value) -> Vec<&Value> {
+    let events = document["events"].as_array().unwrap();
+    events.iter().map(|event| &event["content"]).collect()
+}
+
+fn ids(lines: &[String]) -> Vec<&str> {
+    lines
+        .iter()
+        .map(|line| line.split('\t').nth(2).unwrap())
+        .collect()
+}
+
+#[test]
+fn a_codex_thread_is_found_in_every_stored_form() {
+    let plain = codex_fixture("conversation.jsonl");
+    let compressed = codex_fixture("conversation.jsonl.zst");
+    let sessions = format!("codex/sessions/2026/02/03/{ROLLOUT_NAME}");
+    let cases = [
+        (sessions.clone(), &plain),
+        (format!("{sessions}.zst"), &compressed),
+        (format!("codex/archived_sessions/{ROLLOUT_NAME}"), &plain),
+    ];
+    let mut exports = Vec::new();
+    for (path, bytes) in &cases {
+        let roots = Roots::empty();
+        roots.add(path, bytes);
+        let document = roots.export(&["--session", ROLLOUT, "--include-tools"]);
+        let latest = roots.export(&["--provider", "codex", "--latest", "--include-tools"]);
+        assert_eq!(document, latest);
+        exports.push(document["events"].clone());
+    }
+    assert_eq!(exports[0].as_array().unwrap().len(), 32);
+    assert!(exports.iter().all(|events| *events == exports[0]));
+}
+
+#[test]
+fn a_rewound_pair_is_one_session_and_unlinked_files_are_ambiguous() {
+    let roots = Roots::empty();
+    let base = "codex/archived_sessions/rollout-2026-02-03T10-00-00-demo-rewind.jsonl";
+    let segment = "codex/sessions/2026/02/03/rollout-2026-02-03T11-00-00-demo-rewind.jsonl";
+    roots.add(base, &codex_fixture("rewind-base.jsonl"));
+    roots.add(segment, &codex_fixture("rewind-segment.jsonl"));
+    for selector in [
+        &["--session", "demo-rewind"][..],
+        &["--provider", "codex", "--latest"],
+    ] {
+        let document = roots.export(selector);
+        assert_eq!(contents(&document), ["First", "One", "Edited", "Three"]);
+        assert_eq!(document["sessions"].as_array().unwrap().len(), 1);
+        let files = document["sources"].as_array().unwrap().iter();
+        let files: Vec<&Value> = files.map(|source| &source["file"]).collect();
+        assert_eq!(
+            files,
+            ["codex:demo-rewind:rollout", "codex:demo-rewind:rewind-1"]
+        );
+    }
+    assert_eq!(ids(&roots.list(&[])), ["demo-rewind"]);
+
+    let copy = "codex/sessions/2026/02/04/rollout-2026-02-04T10-00-00-demo-rewind.jsonl";
+    roots.add(copy, &codex_fixture("rewind-base.jsonl"));
+    let message = roots.fails(&["--session", "demo-rewind"], 3, "AMBIGUOUS_SESSION");
+    assert_eq!(message.matches("codex - demo-rewind 2026-").count(), 3);
+    roots.fails(&["--provider", "codex", "--latest"], 3, "AMBIGUOUS_SESSION");
+}
+
+#[test]
+fn a_damaged_file_fails_by_id_and_is_never_the_latest() {
+    let roots = Roots::empty();
+    let compressed = codex_fixture("conversation.jsonl.zst");
+    let damaged = format!("codex/sessions/2026/02/03/{ROLLOUT_NAME}.zst");
+    roots.add(&damaged, &compressed[..compressed.len() / 2]);
+    roots.fails(&["--session", ROLLOUT], 4, "DAMAGED_COMPRESSION");
+    let output = roots.run(&["--provider", "codex", "--latest"]);
+    assert_eq!(output.status.code(), Some(3));
+
+    roots.add(
+        "codex/sessions/2026/02/02/rollout-2026-02-02T10-00-00-demo-compacted.jsonl",
+        &codex_fixture("compacted.jsonl"),
+    );
+    let output = roots.run(&["--provider", "codex", "--latest", "--stdout"]);
+    assert!(output.status.success());
+    assert_eq!(
+        stderr(&output),
+        "warning[SESSION_SKIPPED]: sessions without a readable id or record time were left out, codex, count 1\n"
+    );
+    let direct = roots.run(&["--session", "demo-compacted", "--stdout"]);
+    assert_eq!(output.stdout, direct.stdout);
+}
+
+#[test]
+fn list_orders_by_record_time_then_provider_host_and_id() {
+    let roots = Roots::with_fixtures();
+    for (file, age) in [
+        ("claude/projects/-work-other/c-late.jsonl", 900),
+        (
+            "codex/archived_sessions/rollout-2026-05-01T08-00-00-x-old.jsonl",
+            0,
+        ),
+        ("claude/projects/-work-demo/c-beta.jsonl", 100),
+        ("claude/projects/-work-demo/c-alpha.jsonl", 500),
+    ] {
+        let file = File::options().append(true).open(roots.path(file)).unwrap();
+        let time = SystemTime::now() - Duration::from_secs(age);
+        file.set_modified(time).unwrap();
+    }
+    let expected = [
+        "claude\t-\tc-late\t2026-05-01T12:00:00.000Z\t/work/other",
+        "antigravity\t-\tg-both\t2026-05-01T10:00:00Z\t-",
+        "claude\t-\tc-alpha\t2026-05-01T10:00:00.000Z\t/work/demo",
+        "claude\t-\tc-beta\t2026-05-01T10:00:00.000Z\t~/project",
+        "codex\t-\tx-main\t2026-05-01T10:00:00.000Z\t/work/demo",
+        "antigravity\t-\tg-cut\t2026-05-01T09:00:00Z\t-",
+        "codex\t-\tx-old\t2026-05-01T08:00:00.000Z\t/work/demo",
+        "antigravity\t-\tg-shared\t2026-05-01T07:00:00Z\t-",
+        "antigravity\tide\tg-shared\t2026-05-01T06:00:00Z\t-",
+        "antigravity\tcli\tg-cli\t2026-05-01T05:00:00Z\t-",
+    ];
+    assert_eq!(roots.list(&[]), expected);
+    let output = roots.run(&["list"]);
+    let codes: Vec<String> = stderr(&output)
+        .lines()
+        .map(|line| line.split(": ").next().unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        codes,
+        ["warning[SESSION_SKIPPED]", "warning[UNSUPPORTED_STORAGE]"]
+    );
+
+    assert_eq!(
+        ids(&roots.list(&["--provider", "codex"])),
+        ["x-main", "x-old"]
+    );
+    assert_eq!(ids(&roots.list(&["--host", "ide"])), ["g-shared"]);
+    let output = roots.run(&["list", "--provider", "codex", "--format", "json"]);
+    let listed: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        listed[0],
+        json!({
+            "provider": "codex",
+            "host": null,
+            "session_id": "x-main",
+            "last_record_time": "2026-05-01T10:00:00.000Z",
+            "cwd": "/work/demo",
+            "from_cache": false,
+        })
+    );
+}
+
+#[test]
+fn cwd_matches_the_first_recorded_directory() {
+    let roots = Roots::with_fixtures();
+    let listed = roots.list(&["--cwd", "/work/./other/../demo/"]);
+    assert_eq!(ids(&listed), ["c-alpha", "x-main", "x-old"]);
+    assert!(roots.list(&["--cwd", "/work/second"]).is_empty());
+    let project = roots.path("home/project");
+    let project = project.to_str().unwrap();
+    assert_eq!(ids(&roots.list(&["--cwd", project])), ["c-beta"]);
+
+    let selector = ["--provider", "claude", "--latest"];
+    assert_eq!(contents(&roots.export(&selector)), ["late"]);
+    let in_demo = [&selector[..], &["--cwd", "/work/demo"]].concat();
+    assert_eq!(contents(&roots.export(&in_demo)), ["alpha", "alpha"]);
+    let nowhere = [&selector[..], &["--cwd", "/nowhere"]].concat();
+    roots.fails(&nowhere, 3, "SESSION_NOT_FOUND");
+
+    let antigravity = ["--provider", "antigravity", "--cwd", "/work/demo"];
+    let list = [&["list"], &antigravity[..]].concat();
+    roots.fails(&list, 3, "CWD_UNSUPPORTED");
+    let latest = [&antigravity[..], &["--latest"]].concat();
+    roots.fails(&latest, 3, "CWD_UNSUPPORTED");
+    assert_eq!(
+        roots.list(&["--host", "cli", "--cwd", "/work/demo"]),
+        ["antigravity\tcli\tg-cached\t-\t/work/demo\tcache"]
+    );
+}
+
+#[test]
+fn child_sessions_are_selected_only_by_id() {
+    let roots = Roots::with_fixtures();
+    assert_eq!(
+        contents(&roots.export(&["--session", "c-child"])),
+        ["child"]
+    );
+    assert_eq!(
+        contents(&roots.export(&["--session", "x-child"])),
+        ["child thread"]
+    );
+    let latest = roots.export(&["--provider", "codex", "--latest"]);
+    assert_eq!(contents(&latest), ["main"]);
+}
+
+#[test]
+fn wrong_selections_fail_without_output() {
+    let roots = Roots::with_fixtures();
+    roots.fails(&["--session", "c-nothing"], 3, "SESSION_NOT_FOUND");
+    roots.fails(
+        &["--provider", "codex", "--session", "c-alpha"],
+        3,
+        "SESSION_NOT_FOUND",
+    );
+    roots.fails(&["--session", "c-empty"], 4, "EMPTY_SOURCE");
+    for arguments in [
+        &["--latest"][..],
+        &["--session", "a", "--latest"],
+        &["--session", "a", "--input", "b"],
+        &["--input", "b", "--hook-stdin"],
+        &["--provider", "codex", "--session", "a", "--host", "cli"],
+        &["--input", "b", "--cwd", "/work"],
+        &["--host", "cli", "--session", "a", "--branch", "b"],
+        &["list", "--provider", "claude", "--host", "cli"],
+    ] {
+        roots.fails(arguments, 2, "USAGE");
+    }
+}
+
+#[test]
+fn antigravity_prefers_the_full_transcript() {
+    let roots = Roots::with_fixtures();
+    let full = roots.export(&["--session", "g-both"]);
+    assert_eq!(contents(&full), ["uncut"]);
+    assert_eq!(full["statistics"]["truncated_records"], 0);
+
+    let cut = roots.export(&["--session", "g-cut"]);
+    assert_eq!(contents(&cut), ["un<truncated 9 bytes>cut"]);
+    assert_eq!(cut["statistics"]["truncated_records"], 1);
+    assert_eq!(cut["warnings"][0]["code"], "SOURCE_TRUNCATED");
+
+    let input = "home/.gemini/antigravity/brain/g-both/.system_generated/logs/transcript.jsonl";
+    let input = roots.path(input);
+    let given = roots.export(&["--input", input.to_str().unwrap()]);
+    assert_eq!(contents(&given), ["un<truncated 9 bytes>cut"]);
+}
+
+#[test]
+fn antigravity_conversations_without_one_transcript_fail() {
+    let roots = Roots::with_fixtures();
+    roots.fails(&["--session", "g-database"], 4, "UNSUPPORTED_STORAGE");
+    roots.fails(&["--session", "g-legacy"], 4, "UNSUPPORTED_STORAGE");
+    roots.fails(&["--session", "g-cached"], 3, "SESSION_NOT_FOUND");
+    roots.fails(&["--session", "g-artifacts"], 3, "SESSION_NOT_FOUND");
+
+    let message = roots.fails(&["--session", "g-shared"], 3, "AMBIGUOUS_SESSION");
+    for candidate in [
+        "antigravity - g-shared 2026-05-01T07:00:00Z",
+        "antigravity ide g-shared 2026-05-01T06:00:00Z",
+    ] {
+        assert!(message.contains(candidate), "{message}");
+    }
+    let ide = roots.export(&["--session", "g-shared", "--host", "ide"]);
+    assert_eq!(contents(&ide), ["ide copy"]);
+    assert_eq!(ide["sources"][0]["source_host"], "ide");
+    let app = roots.export(&["--session", "g-shared", "--host", "app"]);
+    assert_eq!(contents(&app), ["app copy"]);
+}
+
+#[test]
+fn the_provider_of_an_input_file_is_detected() {
+    let roots = Roots::with_fixtures();
+    let antigravity = "home/.gemini/antigravity/brain/g-both/.system_generated/logs";
+    let antigravity = format!("{antigravity}/transcript_full.jsonl");
+    for (provider, file) in [
+        ("claude", "claude/projects/-work-demo/c-alpha.jsonl"),
+        (
+            "codex",
+            "codex/archived_sessions/rollout-2026-05-01T08-00-00-x-old.jsonl",
+        ),
+        ("antigravity", &antigravity),
+    ] {
+        let file = roots.path(file);
+        let file = file.to_str().unwrap();
+        let document = roots.export(&["--input", file]);
+        assert_eq!(document["provider"], provider);
+        let other = if provider == "claude" {
+            "codex"
+        } else {
+            "claude"
+        };
+        roots.fails(
+            &["--provider", other, "--input", file],
+            3,
+            "PROVIDER_MISMATCH",
+        );
+    }
+
+    roots.add("plain.jsonl", b"{\"text\":\"secret\"}\n");
+    let plain = roots.path("plain.jsonl");
+    let message = roots.fails(
+        &["--input", plain.to_str().unwrap()],
+        3,
+        "PROVIDER_UNDETERMINED",
+    );
+    assert!(!message.contains("secret"));
+}

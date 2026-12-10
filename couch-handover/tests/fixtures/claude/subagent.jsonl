@@ -1,0 +1,2 @@
+{"type":"user","uuid":"w1","parentUuid":null,"sessionId":"demo-parent","timestamp":"2026-01-05T09:00:01.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":true,"agentId":"agent-demo","message":{"role":"user","content":"Look up the file"}}
+{"type":"assistant","uuid":"w2","parentUuid":"w1","sessionId":"demo-parent","timestamp":"2026-01-05T09:00:02.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":true,"agentId":"agent-demo","message":{"role":"assistant","id":"m1","model":"demo-model","content":[{"type":"text","text":"Found it"}]}}

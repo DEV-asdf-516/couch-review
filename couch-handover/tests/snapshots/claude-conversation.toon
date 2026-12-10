@@ -1,0 +1,273 @@
+schema_version: 1
+exporter_version: 0.1.0
+toon_spec_version: "4.4"
+provider: claude
+root_session_id: demo-conversation
+selection:
+  turn_range:
+    from: 1
+    to: 6
+  total_turns: 6
+  options:
+    last: null
+    from_turn: null
+    to_turn: null
+    include_tools: false
+    include_agents: false
+    include_ancestors: false
+    branch: null
+    max_bytes: null
+    allow_partial: false
+    allow_unknown: false
+    user_redact_rules: 0
+    no_redact: false
+sources[1]:
+  - file: "claude:demo-conversation:main"
+    compression: null
+    bytes_read: 8878
+    records: 31
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions[1]: 2.1.300
+    source_host: null
+    support_status: verified
+sessions[1]{session_id,native_session_id,relation,parent_session_id,link_event_id,status,turn_range{from,to},open_turn_id}:
+  demo-conversation,demo-conversation,selected,null,null,included,1,6,null
+statistics:
+  records_read: 31
+  events_emitted: 13
+  duplicate_records: 0
+  redacted_records: 0
+  truncated_records: 0
+  incomplete: false
+  exclusions[11]{name,count}:
+    attachment,1
+    host_injected,1
+    local_command,3
+    meta,1
+    peer_message,1
+    system_reminder,1
+    task_notification,2
+    telemetry,4
+    thinking,1
+    tool_call,2
+    tool_result,2
+  redactions: []
+warnings: []
+events[13]:
+  - seq: 1
+    session_id: demo-conversation
+    source_host: null
+    source_ref:
+      file: "claude:demo-conversation:main"
+      line: 3
+      block: null
+    event_id: c02
+    turn_id: turn-1
+    timestamp: "2026-01-05T09:00:02.000Z"
+    role: user
+    kind: message
+    parent_id: c01
+    call_id: null
+    content: "  인증 모듈을 구현해 주세요 🙂  "
+  - seq: 2
+    session_id: demo-conversation
+    source_host: null
+    source_ref:
+      file: "claude:demo-conversation:main"
+      line: 5
+      block: 0
+    event_id: c04
+    turn_id: turn-1
+    timestamp: "2026-01-05T09:00:04.000Z"
+    role: assistant
+    kind: message
+    parent_id: c03
+    call_id: null
+    content: "はい、始めます。\n\n```rust\nfn main() {\n\tprintln!(\"a, b: c\");\n}\n```\n"
+  - seq: 3
+    session_id: demo-conversation
+    source_host: null
+    source_ref:
+      file: "claude:demo-conversation:main"
+      line: 10
+      block: null
+    event_id: c09
+    turn_id: turn-1
+    timestamp: "2026-01-05T09:00:09.000Z"
+    role: user
+    kind: message
+    parent_id: c08
+    call_id: null
+    content: Redis도 적용해
+  - seq: 4
+    session_id: demo-conversation
+    source_host: null
+    source_ref:
+      file: "claude:demo-conversation:main"
+      line: 11
+      block: null
+    event_id: c10
+    turn_id: turn-1
+    timestamp: "2026-01-05T09:00:10.000Z"
+    role: user
+    kind: message
+    parent_id: c09
+    call_id: null
+    content[2]:
+      - type: text
+        text: see this
+      - type: image
+        media_type: image/png
+        file_name: null
+        body_omitted: true
+  - seq: 5
+    session_id: demo-conversation
+    source_host: null
+    source_ref:
+      file: "claude:demo-conversation:main"
+      line: 13
+      block: 0
+    event_id: c12
+    turn_id: turn-1
+    timestamp: "2026-01-05T09:00:12.000Z"
+    role: assistant
+    kind: message
+    parent_id: c11
+    call_id: null
+    content: JWT 기반으로 구현할게요.
+  - seq: 6
+    session_id: demo-conversation
+    source_host: null
+    source_ref:
+      file: "claude:demo-conversation:main"
+      line: 22
+      block: null
+    event_id: c21
+    turn_id: turn-2
+    timestamp: "2026-01-05T09:00:21.000Z"
+    role: user
+    kind: message
+    parent_id: c20
+    call_id: null
+    content[4]:
+      - type: text
+        text: "계속해 주세요.\r\nline two\r\n"
+      - type: image
+        media_type: image/jpeg
+        file_name: null
+        body_omitted: true
+      - type: document
+        media_type: text/plain
+        file_name: plan.md
+        body_omitted: true
+      - type: text
+        text: ""
+  - seq: 7
+    session_id: demo-conversation
+    source_host: null
+    source_ref:
+      file: "claude:demo-conversation:main"
+      line: 23
+      block: null
+    event_id: c22
+    turn_id: turn-2
+    timestamp: "2026-01-05T09:00:22.000Z"
+    role: user
+    kind: lifecycle
+    parent_id: c21
+    call_id: null
+    content: "[Request interrupted by user]"
+  - seq: 8
+    session_id: demo-conversation
+    source_host: null
+    source_ref:
+      file: "claude:demo-conversation:main"
+      line: 24
+      block: null
+    event_id: c23
+    turn_id: turn-3
+    timestamp: "2026-01-05T09:00:23.000Z"
+    role: user
+    kind: message
+    parent_id: c22
+    call_id: null
+    content: 계속해 주세요.
+  - seq: 9
+    session_id: demo-conversation
+    source_host: null
+    source_ref:
+      file: "claude:demo-conversation:main"
+      line: 25
+      block: 0
+    event_id: c24
+    turn_id: turn-3
+    timestamp: "2026-01-05T09:00:24.000Z"
+    role: assistant
+    kind: message
+    parent_id: c23
+    call_id: null
+    content: 계속해 주세요.
+  - seq: 10
+    session_id: demo-conversation
+    source_host: null
+    source_ref:
+      file: "claude:demo-conversation:main"
+      line: 26
+      block: null
+    event_id: c25
+    turn_id: turn-4
+    timestamp: "2026-01-05T09:00:25.000Z"
+    role: user
+    kind: message
+    parent_id: c24
+    call_id: null
+    content: 계속해 주세요.
+  - seq: 11
+    session_id: demo-conversation
+    source_host: null
+    source_ref:
+      file: "claude:demo-conversation:main"
+      line: 27
+      block: null
+    event_id: c26
+    turn_id: turn-5
+    timestamp: "2026-01-05T09:00:26.000Z"
+    role: user
+    kind: message
+    parent_id: c25
+    call_id: null
+    content: <system-reminder>typed by the user</system-reminder>
+  - seq: 12
+    session_id: demo-conversation
+    source_host: null
+    source_ref:
+      file: "claude:demo-conversation:main"
+      line: 28
+      block: null
+    event_id: c27
+    turn_id: turn-6
+    timestamp: "2026-01-05T09:00:27.000Z"
+    role: user
+    kind: message
+    parent_id: c26
+    call_id: null
+    content[2]{type,text}:
+      text,"[Request interrupted by user]"
+      text,왜 멈췄나요?
+  - seq: 13
+    session_id: demo-conversation
+    source_host: null
+    source_ref:
+      file: "claude:demo-conversation:main"
+      line: 29
+      block: 0
+    event_id: c28
+    turn_id: turn-6
+    timestamp: "2026-01-05T09:00:28.000Z"
+    role: assistant
+    kind: message
+    parent_id: c27
+    call_id: null
+    content: "true"

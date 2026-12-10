@@ -1,0 +1,2 @@
+{"type":"user","uuid":"p1","parentUuid":"gone","sessionId":"demo-missing-parent","timestamp":"2026-01-05T09:00:01.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":false,"origin":{"kind":"human"},"turnOrigin":"human","message":{"role":"user","content":"Hello"}}
+{"type":"assistant","uuid":"p2","parentUuid":"p1","sessionId":"demo-missing-parent","timestamp":"2026-01-05T09:00:02.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":false,"message":{"role":"assistant","id":"m1","model":"demo-model","content":[{"type":"text","text":"Hi"}]}}

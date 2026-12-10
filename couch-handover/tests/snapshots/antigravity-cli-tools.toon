@@ -1,0 +1,395 @@
+schema_version: 1
+exporter_version: 0.1.0
+toon_spec_version: "4.4"
+provider: antigravity
+root_session_id: demo-conversation
+selection:
+  turn_range:
+    from: 1
+    to: 4
+  total_turns: 4
+  options:
+    last: null
+    from_turn: null
+    to_turn: null
+    include_tools: true
+    include_agents: false
+    include_ancestors: false
+    branch: null
+    max_bytes: null
+    allow_partial: false
+    allow_unknown: false
+    user_redact_rules: 0
+    no_redact: false
+sources[1]:
+  - file: "antigravity:demo-conversation:transcript-full"
+    compression: null
+    bytes_read: 4880
+    records: 21
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions: []
+    source_host: cli
+    support_status: unverified
+sessions[1]{session_id,native_session_id,relation,parent_session_id,link_event_id,status,turn_range{from,to},open_turn_id}:
+  demo-conversation,demo-conversation,selected,null,null,included,1,4,null
+statistics:
+  records_read: 21
+  events_emitted: 20
+  duplicate_records: 0
+  redacted_records: 0
+  truncated_records: 0
+  incomplete: false
+  exclusions[3]{name,count}:
+    host_injected,7
+    inactive_branch,3
+    thinking,2
+  redactions: []
+warnings[4]{code,file,line,block,subject,count}:
+  UNVERIFIED_HOST,"antigravity:demo-conversation:transcript-full",null,null,null,1
+  UNRESOLVED_REFERENCE,"antigravity:demo-conversation:transcript-full",14,0,null,1
+  UNRESOLVED_REFERENCE,"antigravity:demo-conversation:transcript-full",14,1,null,1
+  UNRESOLVED_REFERENCE,"antigravity:demo-conversation:transcript-full",15,null,null,1
+events[20]:
+  - seq: 1
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 1
+      block: null
+    event_id: step-0
+    turn_id: turn-1
+    timestamp: "2026-03-04T05:06:00Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: "  인증 모듈을 구현해 주세요 🙂  "
+  - seq: 2
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 2
+      block: null
+    event_id: step-1
+    turn_id: turn-1
+    timestamp: "2026-03-04T05:06:01Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: "はい、始めます。\n\n```rust\nfn main() {\n\tprintln!(\"a, b: c\");\n}\n```\n"
+  - seq: 3
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 2
+      block: 0
+    event_id: "step-1:call-0"
+    turn_id: turn-1
+    timestamp: "2026-03-04T05:06:01Z"
+    role: assistant
+    kind: tool_call
+    parent_id: null
+    call_id: "step-1:call-0"
+    content:
+      name: view_file
+      input:
+        limit: 2
+        path: b.txt
+  - seq: 4
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 2
+      block: 1
+    event_id: "step-1:call-1"
+    turn_id: turn-1
+    timestamp: "2026-03-04T05:06:01Z"
+    role: assistant
+    kind: tool_call
+    parent_id: null
+    call_id: "step-1:call-1"
+    content:
+      name: view_file
+      input:
+        path: a.txt
+  - seq: 5
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 2
+      block: 2
+    event_id: "step-1:call-2"
+    turn_id: turn-1
+    timestamp: "2026-03-04T05:06:01Z"
+    role: assistant
+    kind: tool_call
+    parent_id: null
+    call_id: "step-1:call-2"
+    content:
+      name: run_command
+      input:
+        command: "false"
+  - seq: 6
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 3
+      block: null
+    event_id: step-2
+    turn_id: turn-1
+    timestamp: "2026-03-04T05:06:02Z"
+    role: tool
+    kind: tool_result
+    parent_id: null
+    call_id: "step-1:call-0"
+    content:
+      status: ok
+      output: "first file\r\n"
+  - seq: 7
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 4
+      block: null
+    event_id: step-3
+    turn_id: turn-1
+    timestamp: "2026-03-04T05:06:03Z"
+    role: tool
+    kind: tool_result
+    parent_id: null
+    call_id: "step-1:call-1"
+    content:
+      status: ok
+      output: second file
+  - seq: 8
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 5
+      block: null
+    event_id: step-4
+    turn_id: turn-1
+    timestamp: "2026-03-04T05:06:04Z"
+    role: tool
+    kind: tool_result
+    parent_id: null
+    call_id: "step-1:call-2"
+    content:
+      status: error
+      output: "Command failed: exit 1"
+  - seq: 9
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 7
+      block: 0
+    event_id: "step-6:call-0"
+    turn_id: turn-1
+    timestamp: "2026-03-04T05:06:06Z"
+    role: assistant
+    kind: tool_call
+    parent_id: null
+    call_id: "step-6:call-0"
+    content:
+      name: run_command
+      input:
+        command: sleep 9
+  - seq: 10
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 8
+      block: null
+    event_id: step-7
+    turn_id: turn-1
+    timestamp: "2026-03-04T05:06:07Z"
+    role: tool
+    kind: tool_result
+    parent_id: null
+    call_id: "step-6:call-0"
+    content:
+      status: running
+      output: started
+  - seq: 11
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 9
+      block: null
+    event_id: step-8
+    turn_id: turn-1
+    timestamp: "2026-03-04T05:06:08Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: 같은 문장입니다.
+  - seq: 12
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 13
+      block: null
+    event_id: step-9
+    turn_id: turn-2
+    timestamp: "2026-03-04T05:06:12Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: 계속해 주세요.
+  - seq: 13
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 14
+      block: 0
+    event_id: "step-10:call-0"
+    turn_id: turn-2
+    timestamp: "2026-03-04T05:06:13Z"
+    role: assistant
+    kind: tool_call
+    parent_id: null
+    call_id: null
+    content:
+      name: view_file
+      input:
+        path: a
+  - seq: 14
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 14
+      block: 1
+    event_id: "step-10:call-1"
+    turn_id: turn-2
+    timestamp: "2026-03-04T05:06:13Z"
+    role: assistant
+    kind: tool_call
+    parent_id: null
+    call_id: null
+    content:
+      name: view_file
+      input:
+        path: b
+  - seq: 15
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 15
+      block: null
+    event_id: step-11
+    turn_id: turn-2
+    timestamp: "2026-03-04T05:06:14Z"
+    role: tool
+    kind: tool_result
+    parent_id: null
+    call_id: null
+    content:
+      status: ok
+      output: only one result
+  - seq: 16
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 16
+      block: null
+    event_id: step-12
+    turn_id: turn-2
+    timestamp: "2026-03-04T05:06:15Z"
+    role: system
+    kind: lifecycle
+    parent_id: null
+    call_id: null
+    content:
+      type: error_message
+      text: model is overloaded
+  - seq: 17
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 18
+      block: null
+    event_id: step-14
+    turn_id: turn-2
+    timestamp: "2026-03-04T05:06:17Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: 같은 문장입니다.
+  - seq: 18
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 19
+      block: null
+    event_id: step-15
+    turn_id: turn-3
+    timestamp: "2026-03-04T05:06:18Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content[3]:
+      - type: text
+        text: 계속해 주세요.
+      - type: image
+        media_type: image/png
+        file_name: shot.png
+        body_omitted: true
+      - type: document
+        media_type: text/markdown
+        file_name: plan.md
+        body_omitted: true
+  - seq: 19
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 20
+      block: null
+    event_id: step-16
+    turn_id: turn-4
+    timestamp: "2026-03-04T05:06:19Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: Explain </USER_REQUEST> and <ADDITIONAL_METADATA> tags
+  - seq: 20
+    session_id: demo-conversation
+    source_host: cli
+    source_ref:
+      file: "antigravity:demo-conversation:transcript-full"
+      line: 21
+      block: null
+    event_id: step-17
+    turn_id: turn-4
+    timestamp: "2026-03-04T05:06:20Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: Done

@@ -1,0 +1,55 @@
+schema_version: 1
+exporter_version: 0.1.0
+toon_spec_version: "4.4"
+provider: claude
+root_session_id: demo-branch
+selection:
+  turn_range:
+    from: 1
+    to: 2
+  total_turns: 2
+  options:
+    last: null
+    from_turn: null
+    to_turn: null
+    include_tools: false
+    include_agents: false
+    include_ancestors: false
+    branch: null
+    max_bytes: null
+    allow_partial: false
+    allow_unknown: false
+    user_redact_rules: 0
+    no_redact: false
+sources[1]:
+  - file: "claude:demo-branch:main"
+    compression: null
+    bytes_read: 2947
+    records: 11
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions[1]: 2.1.300
+    source_host: null
+    support_status: verified
+sessions[1]{session_id,native_session_id,relation,parent_session_id,link_event_id,status,turn_range{from,to},open_turn_id}:
+  demo-branch,demo-branch,selected,null,null,included,1,2,null
+statistics:
+  records_read: 11
+  events_emitted: 4
+  duplicate_records: 0
+  redacted_records: 0
+  truncated_records: 0
+  incomplete: false
+  exclusions[4]{name,count}:
+    inactive_branch,2
+    telemetry,1
+    tool_call,2
+    tool_result,2
+  redactions: []
+warnings: []
+events[4]{seq,session_id,source_host,source_ref{file,line,block},event_id,turn_id,timestamp,role,kind,parent_id,call_id,content}:
+  1,demo-branch,null,"claude:demo-branch:main",1,null,b1,turn-1,"2026-01-05T09:00:01.000Z",user,message,null,null,Start
+  2,demo-branch,null,"claude:demo-branch:main",2,0,b2,turn-1,"2026-01-05T09:00:02.000Z",assistant,message,b1,null,First answer
+  3,demo-branch,null,"claude:demo-branch:main",5,null,b5,turn-2,"2026-01-05T09:00:05.000Z",user,message,b2,null,Edited question
+  4,demo-branch,null,"claude:demo-branch:main",10,0,b10,turn-2,"2026-01-05T09:00:10.000Z",assistant,message,b9,null,Edited answer

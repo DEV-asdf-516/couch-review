@@ -1,0 +1,23 @@
+#couch-hybrid 1: a line starting with "{" is JSON, other lines are TOON; events parts join in order
+schema_version: 1
+warnings: []
+events[8]{seq,role,content,parent}:
+  0,user,text 0,null
+  1,user,text 1,null
+  2,user,text 2,null
+  3,user,text 3,null
+  4,user,text 4,null
+  5,user,text 5,null
+  6,user,text 6,null
+  7,user,text 7,null
+{"events":[{"seq":8,"role":"user","content":"text 8","parent":null},{"seq":9,"role":"user","content":"text 9","parent":null},{"seq":10,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":11,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":12,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":13,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":14,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":15,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":16,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":17,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":18,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":19,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}}]}
+events[8]{seq,role,content,parent}:
+  20,user,text 20,null
+  21,user,text 21,null
+  22,user,text 22,null
+  23,user,text 23,null
+  24,user,text 24,null
+  25,user,text 25,null
+  26,user,text 26,null
+  27,user,text 27,null
+{"events":[{"seq":28,"role":"user","content":"text 28","parent":null},{"seq":29,"role":"user","content":"text 29","parent":null},{"seq":30,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":31,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":32,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":33,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":34,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":35,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":36,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":37,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":38,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}},{"seq":39,"role":"assistant","content":{"input":{"edits":[{"old":"a\"b","new":["c",{"d":null}]},{"at":{"line":3}}]}}}]}

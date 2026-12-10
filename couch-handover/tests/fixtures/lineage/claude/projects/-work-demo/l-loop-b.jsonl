@@ -1,0 +1,2 @@
+{"type":"derived-from","sessionId":"l-loop-b","v":1,"sessions":[{"id":"l-loop-a","type":"claude_code_session","via":"resume"}]}
+{"type":"user","uuid":"v21","parentUuid":null,"sessionId":"l-loop-b","timestamp":"2026-03-01T09:00:01.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":false,"origin":{"kind":"human"},"turnOrigin":"human","message":{"role":"user","content":"Loop b"}}

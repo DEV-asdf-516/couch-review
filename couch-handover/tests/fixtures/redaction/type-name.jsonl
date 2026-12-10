@@ -1,0 +1,2 @@
+{"type":"user","uuid":"y1","parentUuid":null,"sessionId":"demo-type","timestamp":"2026-01-05T09:00:01.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":false,"origin":{"kind":"human"},"turnOrigin":"human","message":{"role":"user","content":"Hello"}}
+{"type":"{{API_KEY}}","uuid":"y2","parentUuid":"y1","sessionId":"demo-type","timestamp":"2026-01-05T09:00:02.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":false}

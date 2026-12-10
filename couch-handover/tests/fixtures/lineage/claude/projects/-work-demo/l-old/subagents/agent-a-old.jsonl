@@ -1,0 +1,2 @@
+{"type":"user","uuid":"p11","parentUuid":null,"sessionId":"l-old","timestamp":"2026-03-01T06:00:01.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":true,"agentId":"a-old","message":{"role":"user","content":"Old task"}}
+{"type":"assistant","uuid":"p12","parentUuid":"p11","sessionId":"l-old","timestamp":"2026-03-01T06:00:02.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":true,"agentId":"a-old","message":{"role":"assistant","id":"m-p12","model":"demo-model","content":[{"type":"text","text":"Old result"}]}}

@@ -1,0 +1,9 @@
+{"timestamp":"2026-03-02T09:00:00.000Z","ordinal":0,"type":"session_meta","payload":{"id":"x-base","session_id":"native-l","timestamp":"2026-03-02T09:00:00.000Z","cwd":"/work/demo","originator":"codex_exec","cli_version":"0.160.1","source":"exec","thread_source":"user"}}
+{"timestamp":"2026-03-02T09:00:01.000Z","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"b1"}}
+{"timestamp":"2026-03-02T09:00:02.000Z","ordinal":2,"type":"event_msg","payload":{"type":"item_completed","thread_id":"x-base","turn_id":"b1","item":{"type":"UserMessage","id":"bu1","content":[{"type":"text","text":"Base question"}]}}}
+{"timestamp":"2026-03-02T09:00:03.000Z","ordinal":3,"type":"event_msg","payload":{"type":"item_completed","thread_id":"x-base","turn_id":"b1","item":{"type":"AgentMessage","id":"ba1","content":[{"type":"Text","text":"Base answer"}]}}}
+{"timestamp":"2026-03-02T09:00:04.000Z","ordinal":4,"type":"event_msg","payload":{"type":"task_complete","turn_id":"b1"}}
+{"timestamp":"2026-03-02T09:00:05.000Z","ordinal":5,"type":"event_msg","payload":{"type":"task_started","turn_id":"b2"}}
+{"timestamp":"2026-03-02T09:00:06.000Z","ordinal":6,"type":"event_msg","payload":{"type":"item_completed","thread_id":"x-base","turn_id":"b2","item":{"type":"UserMessage","id":"bu2","content":[{"type":"text","text":"Base second"}]}}}
+{"timestamp":"2026-03-02T09:00:07.000Z","ordinal":7,"type":"event_msg","payload":{"type":"item_completed","thread_id":"x-base","turn_id":"b2","item":{"type":"AgentMessage","id":"ba2","content":[{"type":"Text","text":"After the fork"}]}}}
+{"timestamp":"2026-03-02T09:00:08.000Z","ordinal":8,"type":"event_msg","payload":{"type":"task_complete","turn_id":"b2"}}

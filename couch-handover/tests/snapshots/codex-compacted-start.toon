@@ -1,0 +1,96 @@
+schema_version: 1
+exporter_version: 0.1.0
+toon_spec_version: "4.4"
+provider: codex
+root_session_id: demo-compacted
+selection:
+  turn_range:
+    from: 1
+    to: 1
+  total_turns: 1
+  options:
+    last: null
+    from_turn: null
+    to_turn: null
+    include_tools: false
+    include_agents: false
+    include_ancestors: false
+    branch: null
+    max_bytes: null
+    allow_partial: false
+    allow_unknown: false
+    user_redact_rules: 0
+    no_redact: false
+sources[1]:
+  - file: "codex:demo-compacted:rollout"
+    compression: null
+    bytes_read: 2509
+    records: 13
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions[1]: 0.160.1
+    source_host: null
+    support_status: verified
+sessions[1]{session_id,native_session_id,relation,parent_session_id,link_event_id,status,turn_range{from,to},open_turn_id}:
+  demo-compacted,native-d,selected,null,null,included,1,1,null
+statistics:
+  records_read: 13
+  events_emitted: 3
+  duplicate_records: 3
+  redacted_records: 0
+  truncated_records: 0
+  incomplete: false
+  exclusions[1]{name,count}:
+    telemetry,7
+  redactions: []
+warnings[1]{code,file,line,block,subject,count}:
+  HISTORY_MAY_BE_MISSING,"codex:demo-compacted:rollout",4,null,null,1
+events[3]:
+  - seq: 1
+    session_id: demo-compacted
+    source_host: null
+    source_ref:
+      file: "codex:demo-compacted:rollout"
+      line: 4
+      block: null
+    event_id: null
+    turn_id: null
+    timestamp: "2026-02-03T10:00:03.000Z"
+    role: system
+    kind: compaction
+    parent_id: null
+    call_id: null
+    content:
+      trigger: null
+      summary: Summary of the earlier work
+  - seq: 2
+    session_id: demo-compacted
+    source_host: null
+    source_ref:
+      file: "codex:demo-compacted:rollout"
+      line: 10
+      block: null
+    event_id: u2
+    turn_id: t3
+    timestamp: "2026-02-03T10:00:09.000Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: After
+  - seq: 3
+    session_id: demo-compacted
+    source_host: null
+    source_ref:
+      file: "codex:demo-compacted:rollout"
+      line: 11
+      block: null
+    event_id: a2
+    turn_id: t3
+    timestamp: "2026-02-03T10:00:10.000Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: Done

@@ -1,0 +1,2 @@
+{"type":"user","uuid":"n01","parentUuid":null,"sessionId":"l-root","timestamp":"2026-03-01T12:00:01.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":true,"agentId":"a-nested","message":{"role":"user","content":"Nested task"}}
+{"type":"assistant","uuid":"n02","parentUuid":"n01","sessionId":"l-root","timestamp":"2026-03-01T12:00:02.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":true,"agentId":"a-nested","message":{"role":"assistant","id":"m-n02","model":"demo-model","content":[{"type":"text","text":"Nested answer"}]}}

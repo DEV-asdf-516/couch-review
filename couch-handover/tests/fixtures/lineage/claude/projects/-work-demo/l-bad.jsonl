@@ -1,0 +1,2 @@
+{"type":"derived-from","sessionId":"l-bad","v":1,"sessions":[{"id":"../l-old","type":"claude_code_session","via":"fork"}]}
+{"type":"user","uuid":"v31","parentUuid":null,"sessionId":"l-bad","timestamp":"2026-03-01T09:00:01.000Z","version":"2.1.300","cwd":"/work/demo","isSidechain":false,"origin":{"kind":"human"},"turnOrigin":"human","message":{"role":"user","content":"Bad"}}

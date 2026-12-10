@@ -1,0 +1,3 @@
+{"type":"mode","sessionId":"c-beta","mode":"default"}
+{"type":"user","uuid":"c-beta-u0","parentUuid":null,"sessionId":"c-beta","timestamp":"2026-05-01T10:00:00.000Z","version":"2.1.300","cwd":"@HOME@/project","isSidechain":false,"message":{"role":"user","content":"beta"},"origin":{"kind":"human"}}
+{"type":"ai-title","sessionId":"c-beta","aiTitle":"no time"}

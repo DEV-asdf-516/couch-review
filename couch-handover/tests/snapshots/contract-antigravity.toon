@@ -1,0 +1,180 @@
+schema_version: 1
+exporter_version: 0.1.0
+toon_spec_version: "4.4"
+provider: antigravity
+root_session_id: w-main
+selection:
+  turn_range:
+    from: 1
+    to: 2
+  total_turns: 2
+  options:
+    last: null
+    from_turn: null
+    to_turn: null
+    include_tools: true
+    include_agents: false
+    include_ancestors: false
+    branch: null
+    max_bytes: null
+    allow_partial: false
+    allow_unknown: false
+    user_redact_rules: 0
+    no_redact: false
+sources[1]:
+  - file: "antigravity:w-main:transcript-full"
+    compression: null
+    bytes_read: 1225
+    records: 6
+    dropped_bytes: 0
+    dropped_line: null
+    truncated_records: 0
+    provider_versions: []
+    source_host: null
+    support_status: verified
+sessions[1]{session_id,native_session_id,relation,parent_session_id,link_event_id,status,turn_range{from,to},open_turn_id}:
+  w-main,w-main,selected,null,null,included,1,2,null
+statistics:
+  records_read: 6
+  events_emitted: 8
+  duplicate_records: 0
+  redacted_records: 0
+  truncated_records: 0
+  incomplete: false
+  exclusions[2]{name,count}:
+    host_injected,2
+    thinking,1
+  redactions: []
+warnings: []
+events[8]:
+  - seq: 1
+    session_id: w-main
+    source_host: null
+    source_ref:
+      file: "antigravity:w-main:transcript-full"
+      line: 1
+      block: null
+    event_id: step-0
+    turn_id: turn-1
+    timestamp: "2026-03-03T09:00:00Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: 테스트를 실행해 주세요
+  - seq: 2
+    session_id: w-main
+    source_host: null
+    source_ref:
+      file: "antigravity:w-main:transcript-full"
+      line: 2
+      block: null
+    event_id: step-1
+    turn_id: turn-1
+    timestamp: "2026-03-03T09:00:01Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: "Running the tests.\n"
+  - seq: 3
+    session_id: w-main
+    source_host: null
+    source_ref:
+      file: "antigravity:w-main:transcript-full"
+      line: 2
+      block: 0
+    event_id: "step-1:call-0"
+    turn_id: turn-1
+    timestamp: "2026-03-03T09:00:01Z"
+    role: assistant
+    kind: tool_call
+    parent_id: null
+    call_id: "step-1:call-0"
+    content:
+      name: run_command
+      input:
+        command: make check
+        timeout: 2
+  - seq: 4
+    session_id: w-main
+    source_host: null
+    source_ref:
+      file: "antigravity:w-main:transcript-full"
+      line: 2
+      block: 1
+    event_id: "step-1:call-1"
+    turn_id: turn-1
+    timestamp: "2026-03-03T09:00:01Z"
+    role: assistant
+    kind: tool_call
+    parent_id: null
+    call_id: "step-1:call-1"
+    content:
+      name: view_file
+      input:
+        path: a.txt
+  - seq: 5
+    session_id: w-main
+    source_host: null
+    source_ref:
+      file: "antigravity:w-main:transcript-full"
+      line: 3
+      block: null
+    event_id: step-2
+    turn_id: turn-1
+    timestamp: "2026-03-03T09:00:02Z"
+    role: tool
+    kind: tool_result
+    parent_id: null
+    call_id: "step-1:call-0"
+    content:
+      status: error
+      output: exit 2
+  - seq: 6
+    session_id: w-main
+    source_host: null
+    source_ref:
+      file: "antigravity:w-main:transcript-full"
+      line: 4
+      block: null
+    event_id: step-3
+    turn_id: turn-1
+    timestamp: "2026-03-03T09:00:03Z"
+    role: tool
+    kind: tool_result
+    parent_id: null
+    call_id: "step-1:call-1"
+    content:
+      status: ok
+      output: "first\n\nsecond"
+  - seq: 7
+    session_id: w-main
+    source_host: null
+    source_ref:
+      file: "antigravity:w-main:transcript-full"
+      line: 5
+      block: null
+    event_id: step-4
+    turn_id: turn-2
+    timestamp: "2026-03-03T09:00:04Z"
+    role: user
+    kind: message
+    parent_id: null
+    call_id: null
+    content: Thanks 🙂
+  - seq: 8
+    session_id: w-main
+    source_host: null
+    source_ref:
+      file: "antigravity:w-main:transcript-full"
+      line: 6
+      block: null
+    event_id: step-5
+    turn_id: turn-2
+    timestamp: "2026-03-03T09:00:05Z"
+    role: assistant
+    kind: message
+    parent_id: null
+    call_id: null
+    content: Done.

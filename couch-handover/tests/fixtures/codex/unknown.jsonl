@@ -1,0 +1,14 @@
+{"timestamp":"2026-02-03T10:00:00.000Z","ordinal":0,"type":"session_meta","payload":{"id":"demo-unknown","session_id":"native-n","timestamp":"2026-02-03T10:00:00.000Z","cwd":"/work/demo","originator":"codex_exec","cli_version":"0.160.1","source":"exec","thread_source":"user","history_mode":"legacy"}}
+{"timestamp":"2026-02-03T10:00:01.000Z","ordinal":1,"type":"hologram","payload":{"x":"must not appear"}}
+{"timestamp":"2026-02-03T10:00:02.000Z","ordinal":2,"type":"event_msg","payload":{"type":"task_started","turn_id":"t1","started_at":1,"collaboration_mode_kind":"default"}}
+{"timestamp":"2026-02-03T10:00:03.000Z","ordinal":3,"type":"turn_context","payload":{"turn_id":"t1","cwd":"/work/demo","model":"demo"}}
+{"timestamp":"2026-02-03T10:00:04.000Z","ordinal":4,"type":"response_item","payload":{"type":"message","role":"user","id":"r-u1","content":[{"type":"input_text","text":"Hello"}]}}
+{"timestamp":"2026-02-03T10:00:05.000Z","ordinal":5,"type":"event_msg","payload":{"type":"item_completed","thread_id":"demo-unknown","turn_id":"t1","item":{"type":"UserMessage","id":"u1","content":[{"type":"text","text":"Hello","text_elements":[]},{"type":"hidden words"}]},"completed_at_ms":1}}
+{"timestamp":"2026-02-03T10:00:06.000Z","ordinal":6,"type":"event_msg","payload":{"type":"mystery","note":"must not appear"}}
+{"timestamp":"2026-02-03T10:00:07.000Z","ordinal":7,"type":"event_msg","payload":{"type":"item_completed","thread_id":"demo-unknown","turn_id":"t1","item":{"type":"Teleport","id":"t1"},"completed_at_ms":1}}
+{"timestamp":"2026-02-03T10:00:08.000Z","ordinal":8,"type":"event_msg","payload":{"type":"item_completed","thread_id":"demo-unknown","turn_id":"t1","item":{"type":"Extension","id":"e1","kind":"magic"},"completed_at_ms":1}}
+{"timestamp":"2026-02-03T10:00:09.000Z","ordinal":9,"type":"response_item","payload":{"type":"oracle"}}
+{"timestamp":"2026-02-03T10:00:10.000Z","ordinal":10,"type":"response_item","payload":{"type":"message","role":"prophet","content":[{"type":"smell"}]}}
+{"timestamp":"2026-02-03T10:00:11.000Z","ordinal":11,"type":"event_msg","payload":{"type":"item_completed","thread_id":"demo-unknown","turn_id":"t1","item":{"type":"AgentMessage","id":"a1","content":[{"type":"Text","text":"Bye"}],"phase":"final_answer"},"completed_at_ms":1}}
+{"timestamp":"2026-02-03T10:00:12.000Z","ordinal":12,"type":"response_item","payload":{"type":"message","role":"assistant","id":"r-a1","phase":"final_answer","content":[{"type":"output_text","text":"Bye"}]}}
+{"timestamp":"2026-02-03T10:00:13.000Z","ordinal":13,"type":"event_msg","payload":{"type":"task_complete","turn_id":"t1","completed_at":2}}

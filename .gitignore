@@ -4,3 +4,7 @@ node_modules/
 .DS_Store
 .codex/
 feature-live
+handover.toon
+handover.json
+handover.txt
+handover/

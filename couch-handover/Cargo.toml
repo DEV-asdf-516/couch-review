@@ -1,0 +1,17 @@
+[package]
+name = "couch-handover"
+version = "0.1.0"
+edition = "2024"
+description = "Exports a local LLM session transcript to one deterministic TOON document"
+publish = false
+
+[dependencies]
+clap = { version = "4.6", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+regex = "1"
+ruzstd = "0.8.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sha2 = "0.11"
+tempfile = "3"
+tiktoken-rs = "=0.12.1"
+toon-format = { version = "=0.7.0", default-features = false }

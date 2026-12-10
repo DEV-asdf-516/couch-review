@@ -7,7 +7,7 @@ Claude Code에서 쓰는 개인 스킬 모음입니다. 폰으로 하는 코드 
 | [couch-review](couch-review/SKILL.md) | 커밋 전 변경을 비공개 claude.ai 페이지로 올립니다. 폰에서 줄마다 코멘트를 남기면 Claude가 코드에 반영하고 같은 URL로 다시 올립니다. | Node.js, Git, claude.ai Artifact 도구 |
 | [couch-report](couch-report/SKILL.md) | `report.json`에 적은 내용을 검사한 뒤 HTML이나 Markdown 보고서로 내보냅니다. 수치와 조건이 바뀌었는지, 화면이 제대로 그려지는지도 검사합니다. | Node.js 24 이상, npm, 렌더 검사용 Chromium |
 | [couch-prose](couch-prose/SKILL.md) | 메일, 메신저, 공지, PR 설명에 쓸 한국어 글을 쓰고, 어색한 표현이 남았는지 검사합니다. | Node.js |
-| [couch-handover](couch-handover/README.md) | Claude Code, Codex, Antigravity의 로컬 대화 기록을 파일 하나로 내보냅니다. 다른 LLM 세션에 첨부해 대화를 이어 갈 수 있습니다. | Rust, macOS 또는 Linux |
+| [couch-handover](couch-handover/README.md) | Claude Code, Codex, Antigravity의 로컬 대화 기록을 파일 하나로, 또는 토큰 수에 맞춰 여러 파일로 나누어 내보냅니다. 다른 LLM 세션에 첨부해 대화를 이어 갈 수 있습니다. | Rust, macOS 또는 Linux |
 
 [couch-comments](couch-comments/README.md)는 couch-review와 couch-report 페이지가 함께 쓰는 댓글 모듈입니다. 스킬로 등록하지 않습니다.
 
@@ -60,6 +60,7 @@ Claude Code에서 스킬 이름을 부르거나 할 일을 말합니다.
 | 보고서 페이지의 코멘트 반영하기 | `보고서 코멘트 반영해` |
 | 공지 쓰기 | `/couch-prose 금요일 서버 점검 공지 써 줘` |
 | 현재 대화의 최근 20턴 내보내기 | `/couch-handover 최근 20턴` |
+| 현재 대화를 5만 토큰 이하 파일로 나누어 내보내기 | `/couch-handover 5만 토큰씩 나눠 줘` |
 
 couch-prose와 couch-handover는 터미널에서도 실행할 수 있습니다.
 

@@ -1,0 +1,5 @@
+{"timestamp":"2026-03-02T09:00:00.000Z","ordinal":0,"type":"session_meta","payload":{"id":"x-deep","session_id":"native-l","timestamp":"2026-03-02T09:00:00.000Z","cwd":"/work/demo","originator":"codex_exec","cli_version":"0.160.1","source":{"subagent":{"thread_spawn":{"parent_thread_id":"x-late","depth":1,"agent_path":"/root/demo"}}},"thread_source":"subagent","parent_thread_id":"x-late"}}
+{"timestamp":"2026-03-02T09:00:01.000Z","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"d1"}}
+{"timestamp":"2026-03-02T09:00:02.000Z","ordinal":2,"type":"response_item","payload":{"type":"agent_message","id":"amsg-2","author":"/root","recipient":"/root/demo","content":[{"type":"input_text","text":"Deep task"},{"type":"encrypted_content","encrypted_content":"demo"}]}}
+{"timestamp":"2026-03-02T09:00:03.000Z","ordinal":3,"type":"event_msg","payload":{"type":"item_completed","thread_id":"x-deep","turn_id":"d1","item":{"type":"AgentMessage","id":"da","content":[{"type":"Text","text":"Deep answer"}]}}}
+{"timestamp":"2026-03-02T09:00:04.000Z","ordinal":4,"type":"event_msg","payload":{"type":"task_complete","turn_id":"d1"}}
