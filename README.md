@@ -1,0 +1,86 @@
+# couch-skills
+
+Claude Code에서 쓰는 개인 스킬 모음입니다. 폰으로 하는 코드 리뷰, 보고서 작성, 한국어 문장 검사, 대화 내보내기를 다룹니다.
+
+| 스킬 | 하는 일 | 필요한 것 |
+| --- | --- | --- |
+| [couch-review](couch-review/SKILL.md) | 커밋 전 변경을 비공개 claude.ai 페이지로 올립니다. 폰에서 줄마다 코멘트를 남기면 Claude가 코드에 반영하고 같은 URL로 다시 올립니다. | Node.js, Git, claude.ai Artifact 도구 |
+| [couch-report](couch-report/SKILL.md) | `report.json`에 적은 내용을 검사한 뒤 HTML이나 Markdown 보고서로 내보냅니다. 수치와 조건이 바뀌었는지, 화면이 제대로 그려지는지도 검사합니다. | Node.js 24 이상, npm, 렌더 검사용 Chromium |
+| [couch-prose](couch-prose/SKILL.md) | 메일, 메신저, 공지, PR 설명에 쓸 한국어 글을 쓰고, 어색한 표현이 남았는지 검사합니다. | Node.js |
+| [couch-handover](couch-handover/README.md) | Claude Code, Codex, Antigravity의 로컬 대화 기록을 파일 하나로 내보냅니다. 다른 LLM 세션에 첨부해 대화를 이어 갈 수 있습니다. | Rust, macOS 또는 Linux |
+
+[couch-comments](couch-comments/README.md)는 couch-review와 couch-report 페이지가 함께 쓰는 댓글 모듈입니다. 스킬로 등록하지 않습니다.
+
+## 설치
+
+저장소를 받고 쓸 스킬을 `~/.claude/skills`에 심볼릭 링크로 연결합니다.
+
+```bash
+git clone https://github.com/DEV-asdf-516/couch-skills.git
+cd couch-skills
+mkdir -p ~/.claude/skills
+
+ln -s "$PWD/couch-review" ~/.claude/skills/couch-review
+ln -s "$PWD/couch-report" ~/.claude/skills/couch-report
+ln -s "$PWD/couch-prose" ~/.claude/skills/couch-prose
+ln -s "$PWD/couch-handover" ~/.claude/skills/couch-handover
+```
+
+스킬 폴더만 따로 복사하면 동작하지 않을 수 있습니다. couch-review는 `couch-comments`를, couch-report는 `couch-comments`와 `couch-prose`를 상대 경로로 읽습니다.
+
+couch-review와 couch-prose는 링크만 연결하면 됩니다. 나머지 두 스킬은 저장소 루트에서 아래 명령을 더 실행합니다.
+
+### couch-report
+
+```bash
+npm --prefix couch-report ci
+node couch-report/node_modules/playwright-core/cli.js install chromium-headless-shell
+node couch-report/scripts/cli.mjs doctor
+```
+
+마지막 줄에 `doctor: ok`가 나오면 준비가 끝난 것입니다. `missing` 줄이 나오면 함께 출력된 명령을 실행합니다.
+
+검사를 통과하지 않은 보고서의 게시를 막는 훅은 선택 사항입니다. 설치 명령과 적용 범위는 [설치 문서](couch-report/references/setup.md)에 있습니다.
+
+### couch-handover
+
+```bash
+cargo install --locked --path couch-handover
+```
+
+## 사용법
+
+Claude Code에서 스킬 이름을 부르거나 할 일을 말합니다.
+
+| 할 일 | 입력 예 |
+| --- | --- |
+| 로컬 변경을 리뷰 페이지로 올리기 | `/couch-review` |
+| 리뷰 페이지의 코멘트를 코드에 반영하기 | `코멘트 반영해` |
+| 보고서 쓰기 | `/couch-report 지난달 API 비용 분석 보고서 써 줘` |
+| 보고서 페이지의 코멘트 반영하기 | `보고서 코멘트 반영해` |
+| 공지 쓰기 | `/couch-prose 금요일 서버 점검 공지 써 줘` |
+| 현재 대화의 최근 20턴 내보내기 | `/couch-handover 최근 20턴` |
+
+couch-prose와 couch-handover는 터미널에서도 실행할 수 있습니다.
+
+```bash
+node couch-prose/check.mjs notice.md
+couch-handover list
+```
+
+## 공유하기 전에
+
+- couch-review는 커밋 전 코드를 claude.ai에 올립니다. 게시 전에 비밀값 후보를 찾아 주지만 모두 찾는다고 보장하지 않습니다.
+- couch-handover가 만든 파일에는 대화 원문이 들어 있습니다. API 키와 토큰 같은 정해진 형태만 가리므로 남에게 주기 전에 내용을 확인해야 합니다.
+
+## 개발
+
+저장소 루트에서 실행합니다.
+
+```bash
+node --test couch-prose/tests/*.test.mjs
+npm --prefix couch-report test
+cargo test --locked --manifest-path couch-handover/Cargo.toml
+```
+
+`couch-prose/rules.json`을 고쳤으면 `node couch-report/scripts/rules-doc.mjs`로 규칙 문서를 다시 만든 뒤 couch-prose와 couch-report 테스트를 실행합니다. `couch-comments`를 고쳤으면 couch-report 테스트를 실행합니다. 이 테스트가 couch-review 페이지의 댓글도 함께 검사합니다.
