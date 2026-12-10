@@ -1,5 +1,7 @@
 # couch-skills
 
+[![npm](https://img.shields.io/npm/v/couch-skills)](https://www.npmjs.com/package/couch-skills)
+
 Claude Code에서 쓰는 개인 스킬 모음입니다. 폰으로 하는 코드 리뷰, 보고서 작성, 한국어 문장 검사, 대화 내보내기를 다룹니다.
 
 | 스킬 | 하는 일 | 필요한 것 |
@@ -28,6 +30,12 @@ npx couch-skills@latest install couch-review couch-prose
 스킬은 `~/.claude/couch-skills`에 복사되고 `~/.claude/skills`에 링크로 연결됩니다. couch-report를 설치할 때는 렌더 검사용 Chromium(약 100MB)도 내려받습니다. 같은 이름의 스킬이 이미 있으면 아무것도 바꾸지 않고 멈춥니다.
 
 업데이트할 때도 같은 명령을 실행합니다. `~/.claude/couch-skills`는 새 버전으로 통째로 교체되므로 이 폴더 안의 파일을 직접 고치지 마세요.
+
+`couch-handover binary package ... is not installed` 오류가 나오면 npx가 바이너리를 받지 못한 설치를 캐시에 남긴 상태일 수 있습니다. 새 캐시 폴더로 다시 설치합니다.
+
+```bash
+npx --cache "$(mktemp -d)" couch-skills@latest install
+```
 
 검사를 통과하지 않은 보고서의 게시를 막는 훅은 선택 사항입니다. 설치 명령과 적용 범위는 [설치 문서](couch-report/references/setup.md)에 있습니다.
 
@@ -136,7 +144,7 @@ cargo test --locked --manifest-path couch-handover/Cargo.toml
 | Environment name | `npm` |
 | Allowed actions | `npm publish`도 선택 |
 
-npm에 아직 없는 패키지는 첫 버전을 직접 올려야 합니다. Actions에서 release 워크플로를 수동 실행하면 배포 없이 바이너리만 빌드합니다. 이 바이너리를 내려받아 `npm/platform-package.mjs`로 패키지 폴더를 만들고 `npm publish`로 올립니다.
+지원 플랫폼을 추가할 때처럼 npm에 아직 없는 패키지는 첫 버전을 직접 올려야 합니다. Actions에서 release 워크플로를 수동 실행하면 배포 없이 바이너리만 빌드합니다. 이 바이너리를 내려받아 `npm/platform-package.mjs`로 패키지 폴더를 만들고 `npm publish`로 올립니다.
 
 couch-handover 코드를 고쳤으면 `couch-handover/Cargo.toml`의 버전과 `package.json`의 `optionalDependencies` 버전을 함께 올립니다. 올리지 않으면 이미 배포된 바이너리를 그대로 씁니다.
 
