@@ -1,6 +1,6 @@
 # couch-report rules 0.1.0
 
-Generated from rules/rules.json by scripts/rules-doc.mjs. Do not edit by hand.
+Generated from rules/rules.json and ../couch-prose/rules.json by scripts/rules-doc.mjs. Do not edit by hand.
 Report examples set JSON pointers on the example report in scripts/lib/rules.mjs; null deletes, "-" appends.
 
 ## Principles

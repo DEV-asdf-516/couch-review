@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { proseRules } from '../load.mjs';
+
+const script = fileURLToPath(new URL('../check.mjs', import.meta.url));
+const run = (input, ...flags) => spawnSync(process.execPath, [script, ...flags, '-'], { input, encoding: 'utf8' });
+const ids = (result) => result.stdout.match(/^PROSE-\d+/gm) ?? [];
+
+for (const rule of proseRules()) {
+  test(`${rule.id} examples`, () => {
+    const flags = rule.scope === 'outline' ? ['--outline'] : [];
+    const bad = run(rule.bad, ...flags);
+    assert.equal(bad.status, 1);
+    assert.ok(ids(bad).includes(rule.id), bad.stdout);
+    const good = run(rule.good, ...flags);
+    assert.equal(good.status, 0, good.stdout);
+  });
+}
+
+test('outline rules run only with --outline', () => {
+  const text = '조회·집계 시간이 줄었습니다.';
+  assert.equal(run(text).status, 0);
+  assert.deepEqual(ids(run(text, '--outline')), ['PROSE-001', 'PROSE-009']);
+});
+
+test('polite endings do not hide a vague review sentence', () => {
+  assert.deepEqual(ids(run('적용 방식은 추가 검토 필요합니다.')), ['PROSE-004']);
+});
+
+test('code, quotes, links and blockquotes are skipped and line numbers are kept', () => {
+  const text = ['```', '요약하면', '```', '`요약하면` 호출', '> 요약하면', '"요약하면"이라는 문구 삭제', '- 요약하면 배포가 늦어집니다.'].join('\n');
+  const result = run(text);
+  assert.deepEqual(ids(result), ['PROSE-008']);
+  assert.match(result.stdout, /^PROSE-008 -:7 /);
+});
+
+test('a repeated sentence is reported once with the first line', () => {
+  const result = run('금요일에 배포가 끝납니다.\n\n금요일에 배포가 끝납니다.');
+  assert.deepEqual(ids(result), ['PROSE-008']);
+  assert.match(result.stdout, /-:3 1번째 줄/);
+});
+
+test('--rules lists the active rules and bad usage exits 2', () => {
+  const list = (...flags) => spawnSync(process.execPath, [script, '--rules', ...flags], { encoding: 'utf8' });
+  assert.equal(ids(list()).length, 6);
+  assert.equal(ids(list('--outline')).length, 10);
+  assert.equal(spawnSync(process.execPath, [script]).status, 2);
+  assert.equal(spawnSync(process.execPath, [script, '/nonexistent/file.md']).status, 2);
+});

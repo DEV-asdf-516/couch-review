@@ -14,7 +14,7 @@ const OUTPUT = '정산 배치 처리 성능 분석';
 function packageCopy() {
   const base = mkdtempSync(join(tmpdir(), 'couch-report-pkg-'));
   const dir = join(base, 'couch-report');
-  cpSync(join(root, '../couch-comments'), join(base, 'couch-comments'), { recursive: true });
+  for (const shared of ['couch-comments', 'couch-prose']) cpSync(join(root, '..', shared), join(base, shared), { recursive: true });
   for (const name of ['scripts', 'rules', 'schemas', 'assets', 'package.json', 'package-lock.json']) cpSync(join(root, name), join(dir, name), { recursive: true });
   symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'));
   return dir;
@@ -64,6 +64,7 @@ test('check rejects every changed input, rule, asset or output and ignores inser
     ['output file', ws.html, (text) => text.replace('</main>', '<p>추가</p></main>')],
     ['report.json', ws.path, (text) => `${text}\n`],
     ['rules.json', join(pkg, 'rules/rules.json'), (text) => text.replace('"version": "', '"version": "x')],
+    ['shared prose rules', join(pkg, '../couch-prose/rules.json'), (text) => `${text}\n`],
     ['profile', join(pkg, 'rules/profiles/default.json'), (text) => text.replace('"parameters": {}', '"parameters": {"note": "x"}')],
     ['renderer asset', join(pkg, 'assets/report.css'), (text) => `${text}/* changed */\n`],
     ['pass claim in record', ws.record, (text) => text.replace('{', '{\n  "passed": true,')],

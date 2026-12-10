@@ -12,7 +12,7 @@ const sorted = [...rules].sort((a, b) => (a.id < b.id ? -1 : 1));
 const doc = [
   `# couch-report rules ${version}`,
   '',
-  'Generated from rules/rules.json by scripts/rules-doc.mjs. Do not edit by hand.',
+  'Generated from rules/rules.json and ../couch-prose/rules.json by scripts/rules-doc.mjs. Do not edit by hand.',
   'Report examples set JSON pointers on the example report in scripts/lib/rules.mjs; null deletes, "-" appends.',
   '',
   '## Principles',
@@ -30,7 +30,7 @@ if (!check) {
     current = readFileSync(target, 'utf8');
   } catch {}
   if (current !== doc) {
-    console.log(`rules-doc: ${target} differs from rules/rules.json; run node scripts/rules-doc.mjs`);
+    console.log(`rules-doc: ${target} differs from its rule sources; run node scripts/rules-doc.mjs`);
     process.exitCode = 1;
   }
 }

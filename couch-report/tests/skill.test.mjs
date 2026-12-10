@@ -4,6 +4,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { loadRules } from '../scripts/lib/rules.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const repo = join(root, '..');
@@ -23,14 +24,14 @@ function strings(value) {
   return [];
 }
 
-test('SKILL.md names couch-report, is not larger than couch-review and holds no rule text', () => {
+test('SKILL.md names couch-report, is not larger than couch-review and holds no rule text', async () => {
   const skill = readFileSync(skillPath, 'utf8');
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'couch-report');
   assert.equal(meta.trigger, '/couch-report');
   assert.ok(meta.description);
   assert.ok(statSync(skillPath).size <= statSync(join(repo, 'couch-review/SKILL.md')).size);
-  const ruleTexts = readJson('rules/rules.json').rules.flatMap((rule) => [rule.purpose, rule.scope, ...rule.exclusions, ...[...rule.examples.fail, ...rule.examples.pass].flatMap((example) => strings(example.value))]);
+  const ruleTexts = (await loadRules()).rules.flatMap((rule) => [rule.purpose, rule.scope, ...rule.exclusions, ...[...rule.examples.fail, ...rule.examples.pass].flatMap((example) => strings(example.value))]);
   const leaked = ruleTexts.map((text) => text.trim()).filter((text) => text.length >= 6 && skill.includes(text));
   assert.deepEqual(leaked, []);
 });

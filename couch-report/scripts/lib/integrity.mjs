@@ -7,7 +7,7 @@ import { SHARED_COMMENTS } from './comments.mjs';
 import { renderHtml } from './render-html.mjs';
 import { renderMarkdown } from './render-md.mjs';
 import { openReport } from './report.mjs';
-import { loadRules } from './rules.mjs';
+import { loadRules, SHARED_PROSE } from './rules.mjs';
 import { readBaseline, workspacePaths, writeJsonAtomic } from './workspace.mjs';
 
 const PACKAGE = fileURLToPath(new URL('../../', import.meta.url));
@@ -38,6 +38,7 @@ function fingerprint(paths, report) {
   }
   const packageFiles = [
     ...PACKAGE_DIRS.map((dir) => join(PACKAGE, dir)).filter(existsSync).flatMap(walk),
+    ...['rules.json', 'load.mjs'].map((file) => join(SHARED_PROSE, file)),
     ...(report.document.output.target === 'artifact' ? ['comments.css', 'comments.js', 'load.mjs'].map((file) => join(SHARED_COMMENTS, file)) : []),
     join(PACKAGE, 'package.json'),
     join(PACKAGE, 'package-lock.json'),
