@@ -1,0 +1,41 @@
+{
+  "name": "couch-skills",
+  "version": "0.1.0",
+  "description": "Claude Code skills for phone code review, checked reports, Korean prose checks and conversation export",
+  "keywords": ["claude", "claude-code", "skills", "code-review", "korean"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DEV-asdf-516/couch-skills.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "os": ["darwin", "linux"],
+  "bin": {
+    "couch-skills": "bin/couch-skills.mjs"
+  },
+  "files": [
+    "bin/",
+    "couch-comments/",
+    "couch-prose/",
+    "couch-review/",
+    "couch-report/",
+    "!couch-report/node_modules",
+    "couch-handover/SKILL.md",
+    "couch-handover/README.md",
+    "couch-handover/references/",
+    "!**/tests",
+    "!**/.DS_Store"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "optionalDependencies": {
+    "couch-handover-darwin-arm64": "0.1.0",
+    "couch-handover-darwin-x64": "0.1.0",
+    "couch-handover-linux-arm64": "0.1.0",
+    "couch-handover-linux-x64": "0.1.0"
+  }
+}

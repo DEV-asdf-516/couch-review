@@ -26,7 +26,7 @@ trigger: /couch-handover
    | 세션 목록 | `couch-handover list` 와 `--provider`, `--cwd`, `--host` |
 
    그 밖의 옵션은 `couch-handover --help` 에 있다.
-2. 명령을 한 번 실행한다. 명령이 없으면 저장소 루트에서 `cargo install --locked --path couch-handover` 로 설치하라고 알리고 멈춘다.
+2. 명령을 한 번 실행한다. `<이 폴더>/bin/couch-handover` 가 있으면 `couch-handover` 대신 그 경로로 실행한다. 둘 다 없으면 `npx couch-skills@latest install couch-handover` 로 설치하라고 알리고 멈춘다.
 3. stderr 의 `output:` 경로, `format:` 줄(`--format auto` 일 때만 나온다)이나 `parts:` 줄(`--split-tokens` 일 때만 나온다), `warning[코드]` 와 `error[코드]` 의 코드만 전한다. 문구는 옮겨 적지 않는다. 코드의 뜻은 `references/schema.md` 에 있다.
 
 ## 실패했을 때

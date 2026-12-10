@@ -1,0 +1,69 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  binary:
+    strategy:
+      matrix:
+        include:
+          - { platform: darwin-arm64, runner: macos-15, target: aarch64-apple-darwin }
+          - { platform: darwin-x64, runner: macos-15-intel, target: x86_64-apple-darwin }
+          - { platform: linux-arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { platform: linux-x64, runner: ubuntu-24.04, target: x86_64-unknown-linux-musl }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: couch-handover
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup toolchain install 1.100.1 --profile minimal --target ${{ matrix.target }} && rustup default 1.100.1
+      - run: cargo test --locked --target ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: couch-handover/target/${{ matrix.target }}/release/couch-handover
+          if-no-files-found: error
+
+  publish:
+    needs: binary
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - uses: actions/download-artifact@v4
+        with:
+          path: binaries
+      - run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - run: npm test
+      - name: Publish
+        run: |
+          publish() {
+            local spec
+            spec=$(node -p 'const p = require(process.argv[1]); `${p.name}@${p.version}`' "$1/package.json")
+            if npm view "$spec" version >/dev/null 2>&1; then
+              echo "skip $spec: already published"
+              return
+            fi
+            npm publish "$1" --access public
+          }
+          for platform in darwin-arm64 darwin-x64 linux-arm64 linux-x64; do
+            dir=$(node npm/platform-package.mjs "$platform" "binaries/$platform/couch-handover" "$RUNNER_TEMP/packages")
+            publish "$dir"
+          done
+          publish "$PWD"

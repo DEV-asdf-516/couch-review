@@ -9,6 +9,16 @@
 
 ## 설치
 
+macOS 와 Linux(x64, arm64)에는 미리 빌드한 바이너리를 npm 으로 설치한다. Rust 는 필요 없다.
+
+```bash
+npx couch-skills@latest install couch-handover
+```
+
+바이너리는 `~/.claude/skills/couch-handover/bin/couch-handover` 에 있다. 아래 예시처럼 이름만으로 실행하려면 이 `bin` 폴더를 `PATH` 에 더한다.
+
+### 소스에서 빌드
+
 Rust 가 필요하다. 1.100.1 에서 빌드를 확인했고, 의존성이 요구하는 최소 버전은 1.88 이다. 저장소 루트에서 실행한다.
 
 ```bash
