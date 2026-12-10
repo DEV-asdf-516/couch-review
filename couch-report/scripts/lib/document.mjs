@@ -4,6 +4,7 @@ import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmTableFromMarkdown } from 'mdast-util-gfm-table';
 import { gfmTable } from 'micromark-extension-gfm-table';
 import { parse, parseFragment } from 'parse5';
+import { reportCommentsScript } from './comments.mjs';
 import { normalizeDisplay } from './text.mjs';
 
 const KINDS = { '.md': 'markdown', '.markdown': 'markdown', '.html': 'html', '.htm': 'html', '.css': 'css' };
@@ -90,6 +91,8 @@ function pushHeading(m, block) {
   }
 }
 
+const isReportComments = (script) => script.attrs.length === 0 && script.childNodes.map((t) => t.value ?? '').join('') === reportCommentsScript();
+
 function scanHtml(m, node, base, astPath, ancestors) {
   for (const [i, child] of (node.childNodes ?? []).entries()) {
     if (!child.tagName) continue;
@@ -100,7 +103,7 @@ function scanHtml(m, node, base, astPath, ancestors) {
     const element = { tag: child.tagName, attrs, ancestors, node: child, astPath: path, ...at };
     m.elements.push(element);
     const out = (what) => m.outOfScope.push({ what, ...at, astPath: path });
-    if (child.tagName === 'script') out(`script${attrs.src ? ` ${attrs.src}` : ''}`);
+    if (child.tagName === 'script' && !isReportComments(child)) out(`script${attrs.src ? ` ${attrs.src}` : ''}`);
     if (['iframe', 'object', 'embed'].includes(child.tagName)) out(child.tagName);
     if (child.tagName === 'link' && /\bstylesheet\b/i.test(attrs.rel ?? '')) out(`external stylesheet ${attrs.href ?? ''}`.trim());
     for (const name of Object.keys(attrs)) {
@@ -313,6 +316,8 @@ function htmlInline(m, nodes, lines, context, astPath) {
 
 const isInline = (node) => node.nodeName === '#text' || INLINE.has(node.tagName);
 
+const JUMP = new RegExp(`^(?:조치|상세)\\s*${PLACEHOLDER}$`, 'u');
+
 function htmlItem(m, li, astPath) {
   const inline = li.childNodes.filter((n) => isInline(n) || (n.tagName && !['ul', 'ol'].includes(n.tagName) && !NOT_RENDERED.has(n.tagName)));
   const lines = [[]];
@@ -321,7 +326,9 @@ function htmlItem(m, li, astPath) {
   const sub = li.childNodes
     .filter((n) => n.tagName === 'ul' || n.tagName === 'ol')
     .flatMap((list, k) => list.childNodes.filter((n) => n.tagName === 'li').map((n, j) => htmlItem(m, n, `${astPath}/list[${k}]/li[${j}]`)));
-  return { field: null, units: units(m, lines, astPath), sub, links: m.links.slice(linkStart), ...m.position(li.sourceCodeLocation.startOffset), astPath };
+  const all = units(m, lines, astPath);
+  const text = all.filter((u) => !JUMP.test(u.text.trim()));
+  return { field: null, units: text, jump: text.length < all.length, sub, links: m.links.slice(linkStart), ...m.position(li.sourceCodeLocation.startOffset), astPath };
 }
 
 function htmlBlocks(m, parent, astPath) {

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { chartSvg, escapeXml } from './chart.mjs';
+import { reportCommentsScript } from './comments.mjs';
 import { evaluateCalculation } from './data.mjs';
 import { emphasis as documentEmphasis } from './design.mjs';
 import { fontFaceCss } from './fonts.mjs';
@@ -95,59 +96,62 @@ function inline(text, report, { bold = true } = {}) {
     .join('');
 }
 
-const link = (home) => `<a href="#${home.anchor}">${esc(`${home.number}. ${home.sub.title}`)}</a>`;
-const list = (items) => (items.length ? `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>` : '');
+const jump = (label, home) => `<span class="jump"><span>${label}</span><a href="#${home.anchor}">${esc(`${home.number}. ${home.sub.title}`)}</a></span>`;
+const list = (items, at = () => '') => (items.length ? `<ul>${items.map((item, i) => `<li${at(i)}>${item}</li>`).join('')}</ul>` : '');
 
-function table(t, report) {
+function table(t, report, mark) {
   const head = t.columns.map((c) => `<th>${esc(c.label)}</th>`).join('');
   const rows = t.rows.map(
-    (row) => `<tr>${row.cells.map((cell, k) => `<td${t.columns[k]?.kind === 'metric' ? ' class="num"' : ''}>${inline(cell, report, { bold: false })}</td>`).join('')}</tr>`,
+    (row) => `<tr${mark(`tables/${t.id}/rows/${row.id}`)}>${row.cells.map((cell, k) => `<td${t.columns[k]?.kind === 'metric' ? ' class="num"' : ''}>${inline(cell, report, { bold: false })}</td>`).join('')}</tr>`,
   );
-  return `<div class="table-wrap"><table><caption>${esc(t.title)}</caption><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  return `<div class="table-wrap"${mark(`tables/${t.id}`)}><table><caption>${esc(t.title)}</caption><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 }
 
-function actionList(action, report) {
+function actionList(action, report, mark) {
   const lines = [action.do, ...ACTION_EXTRA.filter(([key]) => action[key] !== undefined).map(([key, label]) => `${label}: ${action[key]}`)];
   const fields = [
-    ['조치', lines.map((line) => inline(line, report)).join('<br>')],
-    [effectLabel(action), inline(action.effect.sentence, report)],
-    ...(action.conditions.length ? [['산정 조건', list(action.conditions.map((c) => inline(c, report)))]] : []),
-    ['현황', inline(action.status, report)],
+    ['do', '조치', lines.map((line) => inline(line, report)).join('<br>')],
+    ['effect', effectLabel(action), inline(action.effect.sentence, report)],
+    ...(action.conditions.length ? [['conditions', '산정 조건', list(action.conditions.map((c) => inline(c, report)))]] : []),
+    ['status', '현황', inline(action.status, report)],
   ];
-  return `<dl>${fields.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join('')}</dl>`;
+  return `<dl>${fields.map(([field, label, value]) => `<dt>${label}</dt><dd${mark(`actions/${action.id}/${field}`)}>${value}</dd>`).join('')}</dl>`;
 }
 
-function body(report, profile) {
+function body(report, profile, mark) {
   const { sections, homes, sources } = reportOutline(report);
   const find = (collection, id) => report[collection].find((item) => item.id === id);
-  const out = [`<h1>${esc(report.document.name)}</h1>`];
-  if (report.document.meta.length) out.push(`<p class="meta">${report.document.meta.map((m) => esc(`${m.label}: ${m.value}`)).join(' · ')}</p>`);
-  out.push('<h3>요약</h3>', list(report.summaryRefs.map((item) => inline(summaryText(item, report), report))));
+  const out = [`<h1${mark('document/name')}>${esc(report.document.name)}</h1>`];
+  if (report.document.meta.length) out.push(`<p class="meta"${mark('document/meta')}>${report.document.meta.map((m) => esc(`${m.label}: ${m.value}`)).join(' · ')}</p>`);
+  out.push('<h3>요약</h3>', list(report.summaryRefs.map((item) => inline(summaryText(item, report), report)), (i) => mark(`summaryRefs/${report.summaryRefs[i].ref}`)));
   out.push(
     '<h3>권장 조치안</h3>',
     `<ol>${report.recommendationRefs
       .map((id) => {
         const action = find('actions', id);
-        return `<li>${esc(action.title)} → 상세: ${link(homes.get(id))}<br>${effectLabel(action)}: ${inline(action.effect.sentence, report)}</li>`;
+        return `<li${mark(`recommendationRefs/${id}`)}>${esc(action.title)}<br>${effectLabel(action)}: ${inline(action.effect.sentence, report)}<br>${jump('상세', homes.get(id))}</li>`;
       })
       .join('')}</ol>`,
   );
   for (const { section, number, anchor, subsections } of sections) {
-    out.push(`<h2 id="${anchor}">${esc(`${number}. ${section.title}`)}</h2>`);
+    out.push(`<h2 id="${anchor}"${mark(`sections/${section.id}`)}>${esc(`${number}. ${section.title}`)}</h2>`);
     for (const home of subsections) {
       const { sub } = home;
-      out.push(`<h3 id="${home.anchor}">${esc(`${home.number}. ${sub.title}`)}</h3>`);
+      out.push(`<h3 id="${home.anchor}"${mark(`subsections/${sub.id}`)}>${esc(`${home.number}. ${sub.title}`)}</h3>`);
       const findings = sub.findingRefs.map((id) => {
         const f = find('findings', id);
-        return [`${inline(f.claim, report)} → 대응: ${link(homes.get(f.actionRefs[0]))}`, ...f.conditions.map((c) => inline(c, report))].join('<br>');
+        const target = homes.get(f.actionRefs[0]);
+        const lines = [f.claim, ...f.conditions].map((text) => inline(text, report));
+        if (target !== home) lines.push(jump('조치', target));
+        return lines.join('<br>');
       });
-      out.push(list(findings));
-      for (const id of sub.tableRefs ?? []) out.push(table(find('tables', id), report));
+      out.push(list(findings, (i) => mark(`findings/${sub.findingRefs[i]}`)));
+      for (const id of sub.tableRefs ?? []) out.push(table(find('tables', id), report, mark));
       for (const id of sub.chartRefs ?? []) {
         const chart = find('charts', id);
-        out.push(`<figure><figcaption>${esc(chart.title)}</figcaption>${chartSvg(chart, report, profile)}</figure>`);
+        out.push(`<figure${mark(`charts/${id}`)}><figcaption>${esc(chart.title)}</figcaption>${chartSvg(chart, report, profile)}</figure>`);
       }
-      if (sub.actionRef !== undefined) out.push(actionList(find('actions', sub.actionRef), report));
+      if (sub.actionRef !== undefined) out.push(actionList(find('actions', sub.actionRef), report, mark));
     }
   }
   if (report.sources.length) {
@@ -158,6 +162,7 @@ function body(report, profile) {
           const detail = [s.locator, s.version].filter(Boolean).join(', ');
           return `<a href="${esc(s.url ?? s.file)}">${esc(s.title)}</a>${detail ? `, ${esc(detail)}` : ''}`;
         }),
+        (i) => mark(`sources/${report.sources[i].id}`),
       ),
     );
   }
@@ -179,8 +184,8 @@ function tokenCss(profile, dark) {
 
 export function renderHtml(report, profile) {
   const { name, lang, output } = report.document;
-  const markup = body(report, profile);
   const artifact = output.target === 'artifact';
+  const markup = body(report, profile, artifact ? (anchor) => ` data-c="${esc(anchor)}"` : () => '');
   const fill = {
     lang,
     theme: output.theme === 'dark' ? ' data-theme="dark"' : '',
@@ -191,6 +196,7 @@ export function renderHtml(report, profile) {
     tokens: tokenCss(profile, output.theme === 'dark' || artifact),
     css: asset('report.css').trimEnd(),
     body: markup,
+    comments: artifact ? `\n<script>${reportCommentsScript()}</script>` : '',
   };
   return asset('template.html').replace(/\{\{(\w+)\}\}/g, (_, key) => fill[key]);
 }

@@ -1,6 +1,6 @@
 ---
 name: couch-report
-description: 남에게 건네는 문서(분석 보고서, 비용 검토, 조사 결과, 새로 쓰거나 고치는 기존 Markdown·HTML 문서)를 report.json 으로 쓰고, 로컬 검사를 통과한 고정 렌더러 출력만 전달한다. 사용자가 보고서·리포트·분석 문서 작성이나 교정을 말하거나 /couch-report 를 부를 때 쓴다.
+description: 남에게 건네는 문서(분석 보고서, 비용 검토, 조사 결과, 새로 쓰거나 고치는 기존 Markdown·HTML 문서)를 report.json 으로 쓰고, 로컬 검사를 통과한 고정 렌더러 출력만 전달한다. 사용자가 보고서·리포트·분석 문서 작성이나 교정을 말하거나 /couch-report 를 부를 때, "보고서 코멘트 반영해" 라고 할 때 쓴다.
 trigger: /couch-report
 ---
 
@@ -27,6 +27,7 @@ trigger: /couch-report
 
 - `out/<이름>.html`(또는 `.md`) 경로를 `publish_files` 나 `SendUserFile` 로 그대로 보낸다. 보고서 HTML 을 `publish_version` content 에 붙여 넣거나 손으로 고치지 않는다.
 - export 뒤 `report.json` 을 고쳤으면 4단계부터 다시 한다. 훅이 전달을 막으면 출력된 진단대로 고친다.
+- `target` 이 `artifact` 인 HTML 에는 문단·표·차트마다 다는 댓글 기능이 들어 있다. 이 HTML 을 게시할 때와 "보고서 코멘트 반영해" 를 받았을 때 `references/comments.md` 를 읽는다.
 
 ## 설치
 

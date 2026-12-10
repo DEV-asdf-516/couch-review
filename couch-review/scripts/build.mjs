@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { commentsScript } from '../../couch-comments/load.mjs';
 import { collectRefs } from './refs.mjs';
 import { collectJavaRefs } from './refs-java.mjs';
 import { collectPythonRefs } from './refs-python.mjs';
@@ -18,7 +19,7 @@ const head = dashes === -1 ? args : args.slice(0, dashes);
 const scopeAt = head.indexOf('--scope');
 const scope = scopeAt === -1 ? null : head[scopeAt + 1];
 if (scope !== null && !/^[\w.-]+$/.test(scope ?? '')) throw new Error('--scope 이름은 영문·숫자·_.- 만');
-const repo = resolve(head.find((a, i) => !a.startsWith('--') && i !== scopeAt + 1) ?? '.');
+const repo = resolve(head.find((a, i) => !a.startsWith('--') && (scopeAt === -1 || i !== scopeAt + 1)) ?? '.');
 const here = dirname(fileURLToPath(import.meta.url));
 const git = (args) => {
   try {
@@ -190,6 +191,7 @@ if (lastBuild?.dataHash === dataHash && !args.includes('--force')) {
 }
 const html = readFileSync(join(here, 'template.html'), 'utf8')
   .replace('__REPO__', () => repoName.replace(/[&<>]/g, ''))
+  .replace('/*__COMMENTS__*/', () => commentsScript())
   .replace('/*__DATA__*/', () => json);
 writeFileSync(join(state, 'review.html'), html);
 writeFileSync(join(state, 'files.json'), JSON.stringify(Object.fromEntries(files.map((f) => [f.path, f.id])), null, 2));

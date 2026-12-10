@@ -1,0 +1,265 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright-core';
+import { commentsScript } from '../../couch-comments/load.mjs';
+import { parseDocument } from '../scripts/lib/document.mjs';
+import { renderHtml } from '../scripts/lib/render-html.mjs';
+import { loadRules, runChecks } from '../scripts/lib/rules.mjs';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const dir = mkdtempSync(join(tmpdir(), 'couch-comments-'));
+const { profile } = await loadRules();
+const perf = (edit = () => {}) => {
+  const report = JSON.parse(readFileSync(join(root, 'tests/fixtures/perf.json'), 'utf8'));
+  report.document.output.target = 'artifact';
+  edit(report);
+  return report;
+};
+const PHONE = { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true };
+const DESKTOP = { viewport: { width: 1280, height: 900 } };
+const AT = '2026-12-01T00:00:00.000Z';
+
+function stub({ seed, user }) {
+  const docs = new Map(Object.entries(seed));
+  const watchers = [];
+  const copy = (v) => JSON.parse(JSON.stringify(v));
+  const merge = (a, b) => {
+    const out = { ...a };
+    for (const [k, v] of Object.entries(b)) out[k] = v && typeof v === 'object' && !Array.isArray(v) ? merge(out[k] ?? {}, v) : v;
+    return out;
+  };
+  const snapDoc = (path) => ({ id: path.split('/').pop(), exists: docs.has(path), data: () => (docs.has(path) ? copy(docs.get(path)) : undefined), metadata: { fromCache: false } });
+  const snapOf = (path) => (path.split('/').length % 2 === 0
+    ? snapDoc(path)
+    : { docs: [...docs.keys()].filter((k) => k.startsWith(`${path}/`)).map(snapDoc), metadata: { fromCache: false } });
+  const emit = () => watchers.forEach(({ path, next }) => next(snapOf(path)));
+  const write = async (fn) => {
+    if (window.failWrites) throw Object.assign(new Error('refused'), { code: 'unavailable' });
+    fn();
+    setTimeout(emit);
+  };
+  const watch = (path) => (next) => { watchers.push({ path, next }); setTimeout(() => next(snapOf(path))); };
+  const doc = (path) => ({
+    update: (data) => write(() => docs.set(path, merge(docs.get(path), data))),
+    set: (data) => write(() => docs.set(path, data)),
+    delete: () => write(() => docs.delete(path)),
+    onSnapshot: watch(path),
+  });
+  let n = 0;
+  window.stored = () => Object.fromEntries(docs);
+  const db = { doc, collection: (path) => ({ doc: (id) => doc(`${path}/${id}`), add: (data) => write(() => docs.set(`${path}/new${++n}`, data)), onSnapshot: watch(path) }) };
+  const viewer = user && {
+    id: async () => user.id,
+    isOwner: async () => user.owner,
+    can: async () => user.writable,
+    profiles: async (ids) => Object.fromEntries(ids.map((id) => [id, { name: id === 'u-kim' ? 'Kim' : '' }])),
+  };
+  window.claude = { use: async (name) => ({ db, user: viewer })[name] ?? null };
+}
+
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(() => browser?.close());
+
+async function open(file, { seed = {}, user = { id: 'u-me', owner: true, writable: true }, device = DESKTOP, hash = '', claude = true } = {}) {
+  const context = await browser.newContext(device);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*', (route) => (route.request().url().startsWith('file:') ? route.continue() : route.abort()));
+  if (claude) await page.addInitScript(stub, { seed, user });
+  await page.goto(pathToFileURL(file).href + hash);
+  const stored = async () => Object.entries(await page.evaluate(() => window.stored())).filter(([k]) => k.startsWith('comments/')).map(([, v]) => v);
+  return { page, errors, stored, close: () => context.close() };
+}
+const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+// 저장 버튼 한가운데를 눌렀을 때 실제로 그 버튼이 눌리는지 본다.
+const saveReachable = (page) => page.locator('.cc-composer .cc-btn.primary').evaluate((n) => {
+  const r = n.getBoundingClientRect();
+  return n.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+});
+
+function reportFile(name, report = perf()) {
+  const path = join(dir, `${name}.html`);
+  writeFileSync(path, renderHtml(report, profile));
+  return path;
+}
+
+test('the comment layer exists only in artifact output and is the one script the checks accept', async () => {
+  const file = renderHtml(perf((r) => { r.document.output.target = 'file'; }), profile);
+  assert.doesNotMatch(file, /<script|data-c=/);
+  const html = renderHtml(perf(), profile);
+  const scriptErrors = async (source) => (await runChecks({ kind: 'html', file: 'x.html', doc: parseDocument('x.html', source) }, 'static')).diagnostics.filter((d) => d.ruleId === 'DESIGN-010').length;
+  assert.equal(html.match(/<script>/g).length, 1);
+  assert.equal(await scriptErrors(html), 0);
+  assert.equal(await scriptErrors(html.replace('</script>', ' </script>')), 1);
+  assert.equal(await scriptErrors(html.replace('<script>', '<script src="https://example.com/x.js">')), 1);
+  assert.equal(await scriptErrors(html.replace('</body>', '<script>1</script></body>')), 1);
+  assert.doesNotMatch(commentsScript(), /__COUCH/);
+});
+
+test('every block a reader can comment on has one anchor made of report.json ids', () => {
+  const anchors = [...renderHtml(perf(), profile).matchAll(/ data-c="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(anchors).size, anchors.length);
+  for (const anchor of ['document/name', 'summaryRefs/f-time-drop', 'recommendationRefs/a-cache', 'sections/sec-time', 'subsections/sub-trend', 'findings/f-time-drop', 'tables/t-time', 'tables/t-time/rows/row-after', 'charts/ch-time', 'actions/a-cache/do', 'actions/a-cache/effect', 'actions/a-cache/conditions', 'actions/a-cache/status', 'sources/src-runlog']) {
+    assert.ok(anchors.includes(anchor), anchor);
+  }
+});
+
+test('report without claude adds nothing to the page', async () => {
+  const { page, errors, close } = await open(reportFile('plain'), { claude: false });
+  assert.equal(await page.locator('.cc-fab, .cc, #cc-style').count(), 0);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('report on a phone: pick a block, write, reply, resolve, reopen from the list', async () => {
+  const { page, errors, stored, close } = await open(reportFile('phone'), { device: PHONE });
+  const block = page.locator('[data-c="findings/f-time-drop"]');
+  await page.locator('body.cc-on').waitFor();
+  await block.tap({ position: { x: 60, y: 8 } });
+  assert.equal(await page.locator('.cc-composer').count(), 0, 'one tap does not open the keyboard');
+  await page.getByRole('button', { name: '여기에 코멘트' }).tap();
+  const box = page.locator('.cc-composer textarea');
+  assert.equal(await box.evaluate((n) => n === document.activeElement && getComputedStyle(n).fontSize), '16px');
+  assert.ok(await fits(page));
+  assert.ok(await saveReachable(page));
+  await box.fill('  기간을 함께 적어 주세요  ');
+  await page.locator('.cc-composer').getByRole('button', { name: '저장' }).tap();
+  await block.locator('.cc-item').waitFor();
+  const [first] = await stored();
+  assert.deepEqual({ ...first, at: '', quote: '' }, { anchor: 'findings/f-time-drop', quote: '', uid: 'u-me', body: '기간을 함께 적어 주세요', at: '', done: false });
+  assert.match(first.quote, /^정산 배치 평균 처리 시간 240ms에서 180ms로 25% 감소/);
+  assert.doesNotMatch(first.quote, /기간을 함께/);
+  assert.equal(await page.locator('.cc-chip').first().textContent(), '반영 대기');
+
+  await block.getByRole('button', { name: '답글' }).first().tap();
+  await block.locator('textarea').fill('표에도요');
+  await block.getByRole('button', { name: '답글 달기' }).tap();
+  await block.locator('.cc-reply').waitFor();
+  assert.deepEqual(Object.values((await stored())[0].replyMap).map(({ by, uid, body }) => ({ by, uid, body })), [{ by: '나', uid: 'u-me', body: '표에도요' }]);
+
+  await block.getByRole('button', { name: '해결', exact: true }).tap();
+  await block.locator('.cc-badge.done').waitFor();
+  assert.equal((await stored())[0].done, true);
+  assert.equal(await block.locator('.cc-item').count(), 0, 'a resolved thread folds to a badge');
+  await page.locator('.cc-fab').tap();
+  await page.getByRole('button', { name: '해결됨 1' }).tap();
+  assert.ok(await fits(page));
+  await page.locator('.cc-row').tap();
+  await block.getByRole('button', { name: '다시 열기' }).tap();
+  await page.waitForFunction(() => Object.values(window.stored())[0].done === false);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('report: table rows, changed text, removed blocks and other people', async () => {
+  const seed = {
+    'comments/row': { anchor: 'tables/t-time/rows/row-after', quote: '최근 기간 200ms', body: '행 코멘트', at: AT, done: false, uid: 'u-kim', replyMap: { c1: { by: 'Claude', body: '확인했습니다', at: AT } } },
+    'comments/gone': { anchor: 'findings/removed', quote: '지운 문장', body: '<img src=x onerror=alert(1)>', at: AT, done: false, uid: 'u-x' },
+  };
+  const { page, errors, stored, close } = await open(reportFile('seeded'), { seed, user: { id: 'u-me', owner: true, writable: true } });
+  await page.getByText('Kim').waitFor();
+  const row = page.locator('.table-wrap + .cc-thread');
+  assert.match(await row.textContent(), /최근 기간 180ms.*최근 기간 200ms/s);
+  assert.equal(await row.locator('.cc-chip').textContent(), '답변 도착');
+  const lost = page.locator('.meta + .cc-thread');
+  assert.match(await lost.textContent(), /지금 보고서에 없는 내용.*다른 사람.*지운 문장.*<img src=x/s);
+  await row.getByRole('button', { name: '코멘트 더 보기' }).click();
+  assert.equal(await row.getByRole('button', { name: '수정' }).count(), 0, 'the owner may delete but not rewrite another person’s comment');
+  await row.getByRole('button', { name: '삭제' }).first().click();
+  assert.equal((await stored()).length, 2);
+  await row.getByRole('button', { name: '한 번 더 눌러 삭제' }).click();
+  await page.waitForFunction(() => Object.keys(window.stored()).length === 1);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('report: a failed save keeps the text, a draft survives a reload, a read-only viewer cannot write', async () => {
+  const path = reportFile('drafts');
+  const { page, errors, stored, close } = await open(path);
+  await page.locator('body.cc-on').waitFor();
+  const heading = page.locator('[data-c="sections/sec-time"]');
+  await heading.click();
+  const box = page.locator('.cc-composer textarea');
+  await box.fill('쓰던 글');
+  await page.evaluate(() => { window.failWrites = true; });
+  await box.press('Shift+Enter');
+  await page.getByText('저장하지 못했습니다(unavailable)').waitFor();
+  assert.equal(await box.inputValue(), '쓰던 글');
+  await page.reload();
+  await page.locator('body.cc-on').waitFor();
+  await heading.click();
+  assert.equal(await box.inputValue(), '쓰던 글');
+  await box.press('Shift+Enter');
+  await page.locator('.cc-item').waitFor();
+  assert.equal((await stored()).length, 1);
+  assert.deepEqual(errors, []);
+  await close();
+
+  const reader = await open(path, { seed: { 'comments/a': { anchor: 'sections/sec-time', body: 'x', at: AT, done: false } }, user: { id: 'u-r', owner: false, writable: false } });
+  await reader.page.locator('.cc-item').waitFor();
+  await reader.page.locator('[data-c="sections/sec-time"]').click();
+  assert.equal(await reader.page.locator('.cc-composer, .cc-item .cc-btn').count(), 0);
+  await reader.close();
+});
+
+function reviewPage() {
+  const fid = 'f0000000a';
+  const hunks = [{ h: '@@ -1,3 +1,3 @@', ctx: '', lines: [[' ', 1, 1, 'one'], ['-', 2, 0, 'two'], ['+', 0, 2, 'TWO'], [' ', 3, 3, 'three']] }];
+  const data = { generatedAt: AT, repo: 'sample', branch: 'main', head: 'abc1234', refs: null, context: [], files: [{ id: fid, path: 'a.txt', status: 'M', add: 1, del: 1, binary: false, hash: 'h1', hunks }] };
+  const html = readFileSync(join(root, '../couch-review/scripts/template.html'), 'utf8')
+    .replace('/*__COMMENTS__*/', () => commentsScript())
+    .replace('/*__DATA__*/', () => JSON.stringify(data));
+  const file = join(dir, 'review.html');
+  writeFileSync(file, `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${html}`);
+  return { file, fid };
+}
+
+test('couch-review keeps its document shape, old replies, folds and line threads on the shared module', async () => {
+  const { file, fid } = reviewPage();
+  const seed = {
+    'comments/old': { fid, path: 'a.txt', side: 'n', line: 1, code: 'uno', body: '옛 코멘트', at: AT, done: false, replies: [{ by: 'Claude', body: '옛 답글', at: AT }, { by: '나', body: '둘째', at: AT }] },
+    'comments/lost': { fid, path: 'a.txt', side: 'n', line: 99, code: 'gone', body: '잃은 줄', at: AT, done: true, doneAt: AT },
+  };
+  for (const device of [DESKTOP, PHONE]) {
+    const { page, errors, stored, close } = await open(file, { seed, device, user: null, hash: `#${fid}` });
+    const press = (locator) => (device === PHONE ? locator.tap() : locator.click());
+    const old = page.locator(`#${fid}-n1 + .cc-thread`);
+    await old.waitFor();
+    assert.match(await old.textContent(), /uno.*옛 코멘트.*옛 답글.*둘째/s);
+    assert.match(await page.locator('#diff > .cc-thread').first().textContent(), /줄을 찾지 못한 코멘트.*99행/s);
+
+    await press(old.getByRole('button', { name: '답글 더 보기' }).nth(1));
+    await press(old.getByRole('button', { name: '수정' }));
+    await old.locator('textarea').fill('둘째 고침');
+    await press(old.getByRole('button', { name: '저장' }));
+    await page.getByText('둘째 고침').waitFor();
+    assert.deepEqual((await stored())[0].replies.map((r) => r.body), ['옛 답글', '둘째 고침']);
+
+    await press(page.locator(`#${fid}-n2 .c`).first());
+    assert.ok(await saveReachable(page));
+    await page.locator('.cc-composer textarea').fill('대문자 이유?');
+    await page.locator('.cc-composer textarea').press('Shift+Enter');
+    await page.locator(`#${fid}-n2 + .cc-thread`).waitFor();
+    const added = (await stored()).find((c) => c.body === '대문자 이유?');
+    assert.deepEqual({ ...added, at: '' }, { fid, path: 'a.txt', side: 'n', line: 2, code: 'TWO', body: '대문자 이유?', at: '', done: false });
+
+    await press(old.getByRole('button', { name: '코멘트 접기' }));
+    await press(page.locator(`#${fid}-n1 > .cc-badge`));
+    await old.waitFor();
+    assert.ok(await fits(page));
+
+    await page.evaluate(() => { location.hash = ''; });
+    await page.locator('.cmt-list .row').first().waitFor();
+    assert.equal(await page.locator('.cmt-list .cc-chip').count(), 2);
+    assert.ok(await fits(page));
+    assert.deepEqual(errors, []);
+    await close();
+  }
+});

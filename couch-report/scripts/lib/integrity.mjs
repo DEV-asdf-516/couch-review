@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
+import { SHARED_COMMENTS } from './comments.mjs';
 import { renderHtml } from './render-html.mjs';
 import { renderMarkdown } from './render-md.mjs';
 import { openReport } from './report.mjs';
@@ -37,6 +38,7 @@ function fingerprint(paths, report) {
   }
   const packageFiles = [
     ...PACKAGE_DIRS.map((dir) => join(PACKAGE, dir)).filter(existsSync).flatMap(walk),
+    ...(report.document.output.target === 'artifact' ? ['comments.css', 'comments.js', 'load.mjs'].map((file) => join(SHARED_COMMENTS, file)) : []),
     join(PACKAGE, 'package.json'),
     join(PACKAGE, 'package-lock.json'),
     ...['400.css', '700.css', 'LICENSE'].map((file) => join(FONT_DIR, file)),

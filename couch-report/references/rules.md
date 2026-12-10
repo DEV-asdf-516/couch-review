@@ -296,7 +296,7 @@ Report examples set JSON pointers on the example report in scripts/lib/rules.mjs
 - applies to: markdown, html
 - stage: static, severity: error, fixable: no
 - scope: script, 이벤트 속성, javascript URL, 외부 스타일시트와 @import, iframe, object, embed를 범위 밖 항목으로 보고함. 동적으로 만들어지는 DOM은 검사 범위 밖임.
-- exclusions: 스크립트는 실행하지 않고 위치만 보고함.
+- exclusions: 스크립트는 실행하지 않고 위치만 보고함. target 이 artifact 인 출력에 렌더러가 넣는 댓글 스크립트는 패키지의 원본과 글자까지 같을 때만 허용함.
 - fail: `"<p onclick=\"go()\">기간</p>"` (html)
 - pass: `"<p>기간</p>"` (html)
 
@@ -490,7 +490,7 @@ Report examples set JSON pointers on the example report in scripts/lib/rules.mjs
 ## STRUCT-007
 
 - principle: 현황과 조치의 연결 (action-link)
-- purpose: 각 finding 끝의 → 대응: N-M. 조치명 링크가 그 조치를 담은 하위 절을 가리키게 함.
+- purpose: 조치가 다른 하위 절에 있는 finding은 HTML의 조치 칩 또는 Markdown의 → 대응: N-M. 제목 링크로 그 하위 절을 가리키게 함. 조치가 같은 하위 절에 있으면 링크를 생략함.
 - applies to: report, finding, subsection, markdown, html
 - stage: static, severity: error, fixable: no
 - scope: finding이 참조한 조치가 어떤 하위 절의 actionRef도 아니거나 둘 이상의 하위 절에 배치된 경우를 판정함. 링크 문구와 번호는 렌더러가 절 ID와 순서에서 생성함.

@@ -294,12 +294,20 @@ export function findingBullets({ doc }) {
 
 function docActionLinks(doc) {
   const found = [];
-  const { actionBlocks } = outline(doc);
+  const { actionBlocks, sections } = outline(doc);
+  const ownAction = new Set(
+    sections
+      .flatMap((s) => s.subs)
+      .filter((sub) => actionBlocks.some((a) => sub.blocks.some((b) => b === a.block || b.items?.includes(a.block))))
+      .flatMap((sub) => sub.blocks.flatMap((b) => b.items ?? [])),
+  );
   for (const item of findingItems(doc)) {
     const text = item.units.map((u) => u.text).join(' ');
     const link = item.links.at(-1);
-    if (!/→\s*대응:/.test(text) || !link?.href.startsWith('#')) {
-      found.push({ ...at(item), message: 'finding must end with "→ 대응: N-M. title" linking to its action', field: 'link' });
+    const linked = item.jump || /→\s*대응:/.test(text);
+    if (!linked && ownAction.has(item)) continue;
+    if (!linked || !link?.href.startsWith('#')) {
+      found.push({ ...at(item), message: 'finding needs an action in its own subsection, or a "조치" chip (HTML) or "→ 대응: N-M. title" (Markdown) linking to it', field: 'link' });
       continue;
     }
     const target = doc.anchors.get(link.href.slice(1));

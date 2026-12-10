@@ -53,7 +53,9 @@ export function renderMarkdown(report, profile) {
       out.push(`<a id="${home.anchor}"></a>\n### ${escape(`${home.number}. ${sub.title}`)}`);
       const findings = sub.findingRefs.map((id) => {
         const f = find('findings', id);
-        return `- ${lines(`${inline(f.claim, report)} → 대응: ${link(homes.get(f.actionRefs[0]))}`, f.conditions.map((c) => inline(c, report)), '  ')}`;
+        const target = homes.get(f.actionRefs[0]);
+        const claim = inline(f.claim, report);
+        return `- ${lines(target === home ? claim : `${claim} → 대응: ${link(target)}`, f.conditions.map((c) => inline(c, report)), '  ')}`;
       });
       if (findings.length) out.push(findings.join('\n'));
       for (const id of sub.tableRefs ?? []) {

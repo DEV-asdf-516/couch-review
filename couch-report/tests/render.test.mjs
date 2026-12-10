@@ -25,8 +25,8 @@ function workspace(report) {
   return path;
 }
 
-const ALLOWED_TAGS = new Set(['html', 'head', 'meta', 'title', 'style', 'body', 'main', 'h1', 'h2', 'h3', 'p', 'ul', 'ol', 'li', 'a', 'br', 'strong', 'code', 'q', 'div', 'table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td', 'dl', 'dt', 'dd', 'figure', 'figcaption', 'svg', 'g', 'rect', 'text']);
-const ALLOWED_CLASSES = new Set(['meta', 'table-wrap', 'num']);
+const ALLOWED_TAGS = new Set(['html', 'head', 'meta', 'title', 'style', 'body', 'main', 'h1', 'h2', 'h3', 'p', 'ul', 'ol', 'li', 'a', 'br', 'strong', 'code', 'q', 'span', 'div', 'table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td', 'dl', 'dt', 'dd', 'figure', 'figcaption', 'svg', 'g', 'rect', 'text']);
+const ALLOWED_CLASSES = new Set(['meta', 'table-wrap', 'num', 'jump']);
 const metricPattern = new RegExp(rules.find((r) => r.id === 'DESIGN-005').patterns.metric, 'u');
 
 for (const name of ['perf', 'purchase', 'approval']) {
@@ -68,6 +68,36 @@ test('HTML holds only allowed components, bolds only key values and draws dl bor
   assert.match(html, /<meta name="generator" content="couch-report \d+\.\d+\.\d+">/);
   assert.doesNotMatch(html, /data-theme="dark"|prefers-color-scheme/);
   assert.doesNotMatch(html, /claude:search/);
+});
+
+test('a finding links to its action only when the action sits in another subsection', async () => {
+  const same = bothFormats(fixture('perf'));
+  assert.doesNotMatch(renderHtml(same, profile), /<span>조치<\/span>|→/);
+  assert.match(renderHtml(same, profile), /<span class="jump"><span>상세<\/span><a href="#/);
+
+  const moved = bothFormats(fixture('perf'));
+  const finding = moved.findings.find((f) => f.id === 'f-step-share');
+  const target = moved.sections.flatMap((s) => s.subsections).find((sub) => sub.id === 'sub-trend');
+  finding.actionRefs = [target.actionRef];
+  moved.actions.find((a) => a.id === target.actionRef).findingRefs.push(finding.id);
+  const built = await buildReport(workspace(moved));
+  assert.equal(built.status, 'ok', JSON.stringify(built.diagnostics));
+  const [html, md] = built.outputs.map((file) => readFileSync(file, 'utf8'));
+  assert.equal(html.match(/<span class="jump"><span>조치<\/span>/g).length, 1);
+  assert.equal(md.match(/→ 대응:/g).length, 1);
+
+  const structure = async (source) => {
+    const doc = parseDocument('moved.html', source);
+    const { diagnostics } = await runChecks({ kind: doc.kind, file: 'moved.html', doc }, 'static');
+    return { doc, ids: diagnostics.map((d) => d.ruleId) };
+  };
+  const parsed = await structure(html);
+  assert.ok(!parsed.ids.some((id) => /^(STRUCT|DESIGN)-/.test(id)), parsed.ids.join());
+  assert.ok(!parsed.doc.sentences.some((s) => /^(조치|상세)/.test(s.text)), 'chip text is not prose');
+  const wrongText = html.replace(/(<span>조치<\/span><a href="[^"]+">)[^<]+/, '$19-9. 없는 절');
+  assert.ok((await structure(wrongText)).ids.includes('STRUCT-007'));
+  const noAction = html.replace(/<dl>[\s\S]*?<\/dl>/g, '');
+  assert.ok((await structure(noAction)).ids.includes('STRUCT-007'));
 });
 
 test('a money effect is labelled 예상 절감 and other effects 예상 효과', () => {

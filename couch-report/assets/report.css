@@ -10,6 +10,11 @@ li { margin: 4px 0; }
 .meta { color: var(--muted); font-size: var(--size-meta); }
 strong { font-size: var(--size-key); font-weight: var(--key-weight); }
 a { color: inherit; text-decoration: underline; }
+.jump { position: relative; display: inline-flex; box-sizing: border-box; max-width: 100%; margin: 6px 0 4px; border: 1px solid var(--rule); border-radius: 8px; font-size: var(--size-meta); line-height: 1.5; }
+.jump span { flex: none; padding: 4px 10px; border-right: 1px solid var(--rule); color: var(--muted); }
+.jump a { padding: 4px 12px; text-decoration: none; }
+.jump a::after { content: ""; position: absolute; inset: 0; }
+.jump:hover, .jump:focus-within { border-color: var(--ink); }
 code { font-family: inherit; overflow-wrap: anywhere; word-break: break-all; }
 q { quotes: "“" "”"; }
 .table-wrap { overflow-x: auto; margin: 0 0 var(--block-space); }

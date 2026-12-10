@@ -12,7 +12,9 @@ const fixture = (name = 'perf') => JSON.parse(readFileSync(join(root, `tests/fix
 const OUTPUT = '정산 배치 처리 성능 분석';
 
 function packageCopy() {
-  const dir = mkdtempSync(join(tmpdir(), 'couch-report-pkg-'));
+  const base = mkdtempSync(join(tmpdir(), 'couch-report-pkg-'));
+  const dir = join(base, 'couch-report');
+  cpSync(join(root, '../couch-comments'), join(base, 'couch-comments'), { recursive: true });
   for (const name of ['scripts', 'rules', 'schemas', 'assets', 'package.json', 'package-lock.json']) cpSync(join(root, name), join(dir, name), { recursive: true });
   symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'));
   return dir;

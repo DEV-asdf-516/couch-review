@@ -46,7 +46,7 @@ for (const [name, markers] of [
       ['STRUCT-008', { line: locate(text, markers.recommendation).line }],
       ['STRUCT-006', { line: locate(text, '승인 대기 문서가 쌓인 상태').line }],
       ['STRUCT-012', { line: locate(text, '승인 대기 증가. 반려').line }],
-      ['STRUCT-007', { line: locate(text, '검토 단계 평균 대기 증가').line }],
+      ['STRUCT-007', { line: locate(text, '반려 문서 재상신 지연').line }],
       ['STRUCT-009', { line: locate(text, markers.action).line }],
       ['STRUCT-004', { line: locate(text, '1-3. 반려 처리').line }],
       ['STRUCT-005', { line: locate(text, '압도적인 개선 효과').line }],
