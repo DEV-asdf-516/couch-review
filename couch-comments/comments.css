@@ -7,10 +7,11 @@
 .cc-title { color: var(--cc-muted); font-size: 13px; overflow-wrap: anywhere; }
 .cc-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .cc-item + .cc-item { padding-top: 14px; border-top: 1px solid var(--cc-line); }
-.cc-head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.cc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 28px; }
 .cc-who { white-space: nowrap; font-size: 13.5px; font-weight: 600; }
 .cc-when { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cc-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .cc-gap { flex: 1; }
+.cc-tools { display: flex; flex: none; margin-left: auto; }
 .cc-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cc-item.done > .cc-body { color: var(--cc-muted); }
 .cc-reply { display: flex; flex-direction: column; gap: 2px; margin-left: 4px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--cc-ink) 5%, transparent); }
@@ -26,10 +27,9 @@
 .cc-hint kbd { padding: 1px 6px; border: 1px solid currentColor; border-bottom-width: 2px; border-radius: 5px; font: inherit; font-size: 11px; white-space: nowrap; }
 .cc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 14px; border: 1px solid var(--cc-line); border-radius: 9px; background: transparent; color: var(--cc-ink); font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
 .cc-btn.primary { border-color: var(--cc-accent); background: var(--cc-accent); color: var(--cc-surface); font-weight: 600; }
-.cc-btn.armed { border-color: currentColor; color: var(--del-ink, #c0362c); font-weight: 600; }
 .cc-btn:disabled { opacity: .5; cursor: default; }
 .cc-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--cc-muted); cursor: pointer; }
-.cc-icon[aria-expanded="true"] { background: color-mix(in srgb, var(--cc-ink) 8%, transparent); color: var(--cc-ink); }
+.cc-icon.armed { background: color-mix(in srgb, var(--del-ink, #c0362c) 14%, transparent); color: var(--del-ink, #c0362c); }
 .cc-btn:focus-visible, .cc-icon:focus-visible, .cc-badge:focus-visible, .cc textarea:focus-visible { outline: 2px solid var(--cc-accent, currentColor); outline-offset: 2px; }
 .cc textarea { display: block; width: 100%; min-height: 92px; max-height: 50vh; padding: 10px 12px; border: 1px solid var(--cc-line); border-radius: 9px; background: transparent; color: var(--cc-ink); font: inherit; font-size: 16px; resize: vertical; }
 .cc-err { color: var(--del-ink, #c0362c); font-size: 13.5px; }
@@ -38,11 +38,11 @@
 .cc-badge.done { border-color: var(--line); color: var(--muted); font-weight: 400; }
 .cc-toast { position: fixed; z-index: 20; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); padding: 10px 16px; transform: translateX(-50%); border-radius: 10px; background: var(--ink); color: var(--bg); font-family: var(--ui, inherit); font-size: 14px; }
 @media (hover: hover) {
-  .cc-btn:not(.primary):hover, .cc-icon:hover { background: color-mix(in srgb, var(--cc-ink) 7%, transparent); }
+  .cc-btn:not(.primary):hover, .cc-icon:not(.armed):hover { background: color-mix(in srgb, var(--cc-ink) 7%, transparent); }
 }
 @media (pointer: coarse) {
   .cc-btn { min-height: 44px; }
-  .cc-icon { width: 44px; height: 40px; }
+  .cc-icon { width: 36px; height: 40px; }
   .cc-badge { min-height: 28px; }
   .cc-hint { display: none; }
 }

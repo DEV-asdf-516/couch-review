@@ -170,9 +170,8 @@ test('report: table rows, changed text, removed blocks and other people', async 
   assert.equal(await row.locator('.cc-chip').textContent(), '답변 도착');
   const lost = page.locator('.meta + .cc-thread');
   assert.match(await lost.textContent(), /지금 보고서에 없는 내용.*다른 사람.*지운 문장.*<img src=x/s);
-  await row.getByRole('button', { name: '코멘트 더 보기' }).click();
-  assert.equal(await row.getByRole('button', { name: '수정' }).count(), 0, 'the owner may delete but not rewrite another person’s comment');
-  await row.getByRole('button', { name: '삭제' }).first().click();
+  assert.equal(await row.getByRole('button', { name: '코멘트 수정' }).count(), 0, 'the owner may delete but not rewrite another person’s comment');
+  await row.getByRole('button', { name: '코멘트 삭제' }).click();
   assert.equal((await stored()).length, 2);
   await row.getByRole('button', { name: '한 번 더 눌러 삭제' }).click();
   await page.waitForFunction(() => Object.keys(window.stored()).length === 1);
@@ -235,8 +234,10 @@ test('couch-review keeps its document shape, old replies, folds and line threads
     assert.match(await old.textContent(), /uno.*옛 코멘트.*옛 답글.*둘째/s);
     assert.match(await page.locator('#diff > .cc-thread').first().textContent(), /줄을 찾지 못한 코멘트.*99행/s);
 
-    await press(old.getByRole('button', { name: '답글 더 보기' }).nth(1));
-    await press(old.getByRole('button', { name: '수정' }));
+    for (const top of await old.locator('.cc-head').all()) {
+      assert.ok(await top.evaluate((n) => n.scrollWidth <= n.clientWidth), 'the icons stay inside the comment header');
+    }
+    await press(old.getByRole('button', { name: '답글 수정' }).nth(1));
     await old.locator('textarea').fill('둘째 고침');
     await press(old.getByRole('button', { name: '저장' }));
     await page.getByText('둘째 고침').waitFor();

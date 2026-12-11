@@ -3,7 +3,8 @@ const CouchComments = (() => {
   const ICONS = {
     bubble: '<path d="M4 5h16v11H10l-4 4v-4H4z"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>',
+    pen: '<path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19zM14 6.5l3.5 3.5"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
     fold: '<path d="M6 15l6-6 6 6"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
   };
@@ -25,7 +26,7 @@ const CouchComments = (() => {
   };
   const icon = (name, size = 16) => {
     const box = document.createElement('template');
-    box.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${name === 'more' ? 3 : 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+    box.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
     return box.content.firstChild;
   };
   const store = {
@@ -75,11 +76,11 @@ const CouchComments = (() => {
   };
   const chip = (c) => el('span', { class: `cc-chip ${turnOf(c)}`, text: TURN[turnOf(c)] });
 
-  function toast(text) {
+  function toast(text, ms = 5000) {
     document.querySelector('.cc-toast')?.remove();
     const node = el('div', { class: 'cc-toast', role: 'status', text });
     document.body.append(node);
-    setTimeout(() => node.remove(), 5000);
+    setTimeout(() => node.remove(), ms);
   }
 
   // host: db(), comments(), canWrite(), repaint(), author?() -> {by, uid?}, nameOf?(entry), canEdit?(entry), canDelete?(entry), foldResolved?
@@ -119,40 +120,38 @@ const CouchComments = (() => {
       '상태를 바꾸지 못했습니다',
     );
 
-    function deleteButton(onDelete) {
-      const button = el('button', { class: 'cc-btn', type: 'button' }, '삭제');
-      button.addEventListener('click', () => {
+    function iconButton(name, label, onclick) {
+      return el('button', { class: 'cc-icon', type: 'button', 'aria-label': label, title: label, onclick }, icon(name));
+    }
+    function deleteButton(label, onDelete) {
+      const setLabel = (text) => { button.setAttribute('aria-label', text); button.title = text; };
+      const button = iconButton('trash', label, () => {
         if (button.dataset.arm) { onDelete(); return; }
         button.dataset.arm = '1';
-        button.textContent = '한 번 더 눌러 삭제';
         button.classList.add('armed');
-        setTimeout(() => { delete button.dataset.arm; button.textContent = '삭제'; button.classList.remove('armed'); }, 3000);
+        setLabel('한 번 더 눌러 삭제');
+        toast('한 번 더 누르면 삭제합니다.', 3000);
+        setTimeout(() => { delete button.dataset.arm; button.classList.remove('armed'); setLabel(label); }, 3000);
       });
       return button;
     }
-    // 메뉴는 떠 있는 창이 아니라 줄로 편다. diff 상자가 overflow: hidden 이라 떠 있는 창은 잘린다.
-    function moreMenu(entry, label, onEdit, onDelete) {
-      if (!canEdit(entry) && !canDelete(entry)) return null;
-      const row = el('div', { class: 'cc-acts', hidden: true },
-        canEdit(entry) ? el('button', { class: 'cc-btn', type: 'button', onclick: onEdit }, '수정') : null,
-        canDelete(entry) ? deleteButton(onDelete) : null);
-      const button = el('button', { class: 'cc-icon', type: 'button', 'aria-label': label, 'aria-expanded': 'false', onclick: () => {
-        row.hidden = !row.hidden;
-        button.setAttribute('aria-expanded', String(!row.hidden));
-      } }, icon('more'));
-      return { button, row };
+    function entryTools(entry, kind, onEdit, onDelete) {
+      return [
+        canEdit(entry) ? iconButton('pen', `${kind} 수정`, onEdit) : null,
+        canDelete(entry) ? deleteButton(`${kind} 삭제`, onDelete) : null,
+      ];
     }
-    function head(entry, fallback, ...tail) {
+    function head(entry, fallback, chipNode = null, tools = []) {
       const when = `${fmtTime(entry.at)}${entry.editedAt ? ' · 수정됨' : ''}`;
-      return el('div', { class: 'cc-head' }, el('span', { class: 'cc-who', text: nameOf(entry, fallback) }), el('span', { class: 'cc-when', text: when }), el('span', { class: 'cc-gap' }), ...tail);
+      return el('div', { class: 'cc-head' }, el('span', { class: 'cc-who', text: nameOf(entry, fallback) }), el('span', { class: 'cc-when', text: when }), el('span', { class: 'cc-gap' }), chipNode, tools.some(Boolean) ? el('div', { class: 'cc-tools' }, tools) : null);
     }
 
     function replies(c, { onEdit, slot } = {}) {
       return c.replies.map((r) => {
         const kind = (r.by || 'Claude') === 'Claude' ? ' claude' : '';
         if (slot && slot.id === replyId(r)) return el('div', { class: `cc-reply${kind}` }, head(r, 'Claude'), ...slot.nodes);
-        const menu = onEdit ? moreMenu(r, '답글 더 보기', () => onEdit(r), () => removeReply(c, r)) : null;
-        return el('div', { class: `cc-reply${kind}` }, head(r, 'Claude', menu?.button), el('div', { class: 'cc-body', text: r.body }), menu?.row);
+        const tools = onEdit ? entryTools(r, '답글', () => onEdit(r), () => removeReply(c, r)) : [];
+        return el('div', { class: `cc-reply${kind}` }, head(r, 'Claude', null, tools), el('div', { class: 'cc-body', text: r.body }));
       });
     }
 
@@ -241,10 +240,9 @@ const CouchComments = (() => {
         editor.focus();
         editor.node.scrollIntoView({ block: 'nearest' });
       };
-      const menu = writable ? moreMenu(c, '코멘트 더 보기', () => edit({ mode: 'edit', draft: c.body }), () => remove(c)) : null;
+      const tools = writable ? entryTools(c, '코멘트', () => edit({ mode: 'edit', draft: c.body }), () => remove(c)) : [];
       node = el('div', { class: `cc-item${c.done ? ' done' : ''}`, 'data-id': c.id },
-        head(c, '나', chip(c), menu?.button, view.foldButton?.()),
-        menu?.row,
+        head(c, '나', chip(c), [...tools, view.foldButton?.()]),
         orig ? el('div', { class: `cc-orig${orig.code ? ' code' : ''}` }, orig.label, el('q', { text: orig.text || ' ' })) : null,
         el('div', { class: 'cc-body', text: c.body }),
         ...replies(c, writable ? { onEdit: (r) => edit({ mode: 'reply-edit', reply: replyId(r), draft: r.body }) } : {}),
