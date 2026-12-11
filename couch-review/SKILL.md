@@ -18,6 +18,7 @@ trigger: /couch-review
 
 1. `S plan`
    - `nothing to do` → 끝. 게시하지 않는다.
+   - `page UI changed` → 코드는 그대로고 템플릿이나 댓글 모듈만 바뀌었다. 2를 건너뛰고 3으로 간다.
    - `db_query comments where: …` 줄마다 그 `where` 로 `db_query` 를 부른다. 결과 문서마다 `id version side line path` 한 줄을 만들어 `printf '…' | S remap` 에 넣는다.
    - `no last-build.json` → `db_list comments`(limit 1000)로 전부 읽고 같은 방법으로 remap.
 2. remap 이 `db_write ops: […]` 를 출력하면 그 배열을 그대로 `db_write` 로 보낸다. 버전 충돌이면 1부터 다시.

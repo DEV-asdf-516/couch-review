@@ -7,8 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { commentsScript } from '../../couch-comments/load.mjs';
+import { pageHash, pageShell } from './page.mjs';
 import { collectRefs } from './refs.mjs';
 import { collectJavaRefs } from './refs-java.mjs';
 import { collectPythonRefs } from './refs-python.mjs';
@@ -20,7 +19,6 @@ const scopeAt = head.indexOf('--scope');
 const scope = scopeAt === -1 ? null : head[scopeAt + 1];
 if (scope !== null && !/^[\w.-]+$/.test(scope ?? '')) throw new Error('--scope 이름은 영문·숫자·_.- 만');
 const repo = resolve(head.find((a, i) => !a.startsWith('--') && (scopeAt === -1 || i !== scopeAt + 1)) ?? '.');
-const here = dirname(fileURLToPath(import.meta.url));
 const git = (args) => {
   try {
     return execFileSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -179,19 +177,20 @@ data.context = [];
   }
 }
 const json = JSON.stringify(data).replace(/</g, '\\u003c');
-// 지난 빌드와 내용(생성 시각 제외)이 같으면 스냅샷을 바꾸지 않고 게시를 건너뛰게 한다.
+// 지난 빌드와 내용(생성 시각 제외)과 페이지 껍데기(템플릿·댓글 모듈)가 같으면 스냅샷을 바꾸지 않고 게시를 건너뛰게 한다.
 const lastBuildFile = join(state, 'last-build.json');
 const dataHash = createHash('sha1').update(JSON.stringify({ ...data, generatedAt: '' })).digest('hex');
+const shellHash = pageHash();
 let lastBuild = null;
 try { lastBuild = JSON.parse(readFileSync(lastBuildFile, 'utf8')); } catch { /* 첫 빌드 */ }
-if (lastBuild?.dataHash === dataHash && !args.includes('--force')) {
+const unchanged = lastBuild?.dataHash === dataHash && lastBuild.pageHash === shellHash;
+if (unchanged && !args.includes('--force')) {
   console.log(`state: ${state}`);
   console.log('publish: skip (unchanged since last build)');
   process.exit(0);
 }
-const html = readFileSync(join(here, 'template.html'), 'utf8')
+const html = pageShell()
   .replace('__REPO__', () => repoName.replace(/[&<>]/g, ''))
-  .replace('/*__COMMENTS__*/', () => commentsScript())
   .replace('/*__DATA__*/', () => json);
 writeFileSync(join(state, 'review.html'), html);
 writeFileSync(join(state, 'files.json'), JSON.stringify(Object.fromEntries(files.map((f) => [f.path, f.id])), null, 2));
@@ -211,7 +210,7 @@ for (const f of files) {
   copyFileSync(source, join(snap, f.path));
 }
 // sync.mjs plan 이 지난 빌드 뒤 바뀐 파일을 이 값과 비교해 찾는다.
-writeFileSync(lastBuildFile, JSON.stringify({ dataHash, files: fileHashes }, null, 2));
+writeFileSync(lastBuildFile, JSON.stringify({ dataHash, pageHash: shellHash, files: fileHashes }, null, 2));
 
 // 올리기 전에 눈으로 확인할 비밀값 후보: 추가된 줄만 본다.
 const SECRET = new RegExp([

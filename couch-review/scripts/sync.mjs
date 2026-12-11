@@ -1,5 +1,5 @@
 // 사용: node sync.mjs <repo> [--scope <이름>] <명령>
-//   plan                지난 게시 뒤 바뀐 파일과, 코멘트를 조회할 경로(db_query where)를 출력한다. 바뀐 게 없으면 "nothing to do".
+//   plan                지난 게시 뒤 바뀐 파일과, 코멘트를 조회할 경로(db_query where)를 출력한다. 페이지 UI 만 바뀌었으면 "page UI changed", 바뀐 게 없으면 "nothing to do".
 //   remap               stdin 의 코멘트 줄 "id version side line path" 로 줄 번호를 옮기고 db_write ops 를 출력한다.
 //   build [--force]     페이지를 빌드한다. 내용이 같으면 게시를 건너뛰라고 출력한다. 새 비밀값 후보만 출력한다.
 //   ack                 지금 비밀값 후보를 확인한 것으로 기록한다(다음부터 새 후보만 보인다).
@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pageHash } from './page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -59,6 +60,10 @@ function plan() {
   const changed = [...new Set([...Object.keys(now), ...Object.keys(last.files)])]
     .filter((path) => now[path] !== last.files[path])
     .sort();
+  if (changed.length === 0 && last.pageHash !== pageHash()) {
+    console.log('page UI changed: skip remap, run build');
+    return;
+  }
   if (changed.length === 0) {
     console.log('nothing to do: no file changed since last build');
     return;
