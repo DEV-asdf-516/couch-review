@@ -1,6 +1,6 @@
 {
   "name": "couch-skills",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Claude Code skills for phone code review, checked reports, Korean prose checks and conversation export",
   "keywords": ["claude", "claude-code", "skills", "code-review", "korean"],
   "license": "MIT",
